@@ -54,7 +54,10 @@ export function formatCompact(v: number, code: CurrencyCode): string {
 export function formatCurrency(n: number | null | undefined, currency: CurrencyCode = "INR"): string {
   if (n == null) return "—";
   const cfg = CURRENCIES[currency];
-  return cfg.symbol + n.toLocaleString(cfg.locale);
+  // Whole amounts stay clean (₹8,850); anything with paise/cents always shows two places (₹49,807.80).
+  const rounded = Math.round(n * 100) / 100;
+  const digits = Number.isInteger(rounded) ? 0 : 2;
+  return cfg.symbol + rounded.toLocaleString(cfg.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 export function getTaxConfig(currency: CurrencyCode) {
