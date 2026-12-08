@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { toast } from "sonner";
 import type { Customer, CustomerInput } from "@/types";
+import { refreshArchitects } from "@/lib/hooks/useArchitects";
 
 interface CustomerStore {
   customers: Customer[];
@@ -37,6 +38,7 @@ export const useCustomerStore = create<CustomerStore>((set, get) => ({
     }
     const created = await res.json();
     set((s) => ({ customers: [...s.customers, created].sort((a, b) => a.name.localeCompare(b.name)) }));
+    refreshArchitects();
     return created;
   },
   update: async (id, patch) => {
@@ -47,6 +49,7 @@ export const useCustomerStore = create<CustomerStore>((set, get) => ({
     }
     const updated = await res.json();
     set((s) => ({ customers: s.customers.map((c) => (c.id === id ? updated : c)).sort((a, b) => a.name.localeCompare(b.name)) }));
+    refreshArchitects();
   },
   remove: async (id) => {
     const res = await fetch(`/api/customers/${id}`, { method: "DELETE" });
@@ -55,5 +58,6 @@ export const useCustomerStore = create<CustomerStore>((set, get) => ({
       throw new Error("Failed to delete customer");
     }
     set((s) => ({ customers: s.customers.filter((c) => c.id !== id) }));
+    refreshArchitects();
   },
 }));

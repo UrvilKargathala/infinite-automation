@@ -115,11 +115,13 @@ export default function CustomersPage() {
     }
   }
 
-  function handleSave(data: CustomerInput) {
+  async function handleSave(data: CustomerInput) {
     if (editCustomer) {
-      update(editCustomer.id, data).then(() => toast.success("Customer updated")).catch(() => {});
+      await update(editCustomer.id, data);
+      toast.success("Customer updated");
     } else {
-      add(data).then(() => toast.success("Customer added")).catch(() => {});
+      await add(data);
+      toast.success("Customer added");
     }
   }
 

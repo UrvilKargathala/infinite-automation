@@ -33,6 +33,7 @@ export const useQuoteStore = create<QuoteStore>((set, get) => ({
   add: async (q) => {
     const res = await fetch("/api/quotes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) });
     const created = await res.json();
+    if (!res.ok) throw new Error((created as { error?: string }).error ?? "Failed to create quote");
     set((s) => ({ quotes: [...s.quotes, created] }));
   },
   update: async (id, patch) => {

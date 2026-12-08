@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { CustomerFormFields, useCustomerForm } from "./CustomerForm";
@@ -9,16 +10,27 @@ interface Props {
   open: boolean;
   onClose: () => void;
   customer: Customer | null;
-  onSave: (data: CustomerInput) => void;
+  /** Resolve when saved; reject to keep the modal open (the caller shows the error). */
+  onSave: (data: CustomerInput) => Promise<unknown>;
 }
 
 export function CustomerModal({ open, onClose, customer, onSave }: Props) {
   const form = useCustomerForm(customer, open);
 
-  function handleSave() {
-    if (!form.valid) return;
-    onSave(form.toInput());
-    onClose();
+  const [saving, setSaving] = useState(false);
+
+  // Close only once the save has landed, so the list behind already shows the new row.
+  async function handleSave() {
+    if (!form.valid || saving) return;
+    setSaving(true);
+    try {
+      await onSave(form.toInput());
+      onClose();
+    } catch {
+      // The store already toasted the error; keep the form so nothing typed is lost.
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -29,7 +41,7 @@ export function CustomerModal({ open, onClose, customer, onSave }: Props) {
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSave} disabled={!form.valid}>{customer ? "Save" : "Add"}</Button>
+          <Button onClick={handleSave} disabled={!form.valid || saving}>{saving ? "Saving…" : customer ? "Save" : "Add"}</Button>
         </>
       }
     >

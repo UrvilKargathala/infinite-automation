@@ -17,11 +17,11 @@ import { ChatBackdrop } from "@/components/chat/ChatBackdrop";
 import type { Ticket, TicketMessage, TicketStatus, TicketCategory, TicketPriority, Attachment } from "@/types";
 import { Select } from "@/components/ui/Select";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { useAssignees } from "@/lib/hooks/useAssignees";
 
 const categories: TicketCategory[] = ["Installation", "Repair", "Maintenance", "General"];
 const priorities: TicketPriority[] = ["Low", "Medium", "High", "Urgent"];
 const statuses: TicketStatus[] = ["Open", "In Progress", "On Hold", "Resolved", "Closed"];
-const supportTeam = ["Urvil Kargathala", "Henil Patel", "Tirth", "Chirag"];
 
 const priorityColors: Record<TicketPriority, string> = {
   Low: "#64748B",
@@ -95,6 +95,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
 
   // Edit-fields local state (reuses the same shape as TicketModal's form)
   const [form, setForm] = useState<Omit<Ticket, "id"> | null>(null);
+  const { names: assignees } = useAssignees(form?.assigned ?? ticket?.assigned);
 
   useEffect(() => {
     fetchUsers();
@@ -406,7 +407,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
             <div>
               <label className={labelClass}>Assigned to</label>
               <Select className={inputClass} value={form.assigned} onChange={(e) => setForm({ ...form, assigned: e.target.value })}>
-                {supportTeam.map((s) => <option key={s} value={s}>{s}</option>)}
+                {assignees.map((s) => <option key={s} value={s}>{s}</option>)}
               </Select>
             </div>
             <div>

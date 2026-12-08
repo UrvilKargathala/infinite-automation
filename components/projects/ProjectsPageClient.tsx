@@ -107,12 +107,19 @@ export function ProjectsPageClient() {
     setPanelOpen(true);
   }
 
-  function handleCreate(data: NewProjectData) {
-    add(data);
+  async function handleCreate(data: NewProjectData) {
+    await add(data);
     toast.success("Added to CRM");
   }
 
   async function handlePanelSave(id: number, patch: Partial<Omit<Project, "id">>) {
+    // A stage-only change (the panel's stage dropdown, Cancel) moves the card at once, like dragging does;
+    // updateStage reverts and explains if the server refuses.
+    const keys = Object.keys(patch);
+    if (keys.length === 1 && patch.stage !== undefined) {
+      await updateStage(id, patch.stage);
+      return;
+    }
     try {
       await update(id, patch);
       toast.success("Saved");
@@ -255,7 +262,7 @@ export function ProjectsPageClient() {
         open={customerModalOpen}
         onClose={() => setCustomerModalOpen(false)}
         customer={null}
-        onSave={(data) => { addCustomer(data).then((c) => toast.success(`${c.name} added to Customers`)).catch(() => {}); }}
+        onSave={async (data) => { const c = await addCustomer(data); toast.success(`${c.name} added to Customers`); }}
       />
 
       <ProjectModal

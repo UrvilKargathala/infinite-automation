@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     RETURNING *
   `;
   const created = toCustomer(rows[0]);
-  await ensureArchitect(created.architect);
+  await ensureArchitect(created.architect, `customer ${created.name}`);
 
   if (me) {
     await logAction({

@@ -1,3 +1,4 @@
+import { openPrintWindow } from "@/lib/utils/printWindow";
 import { formatCurrency } from "@/lib/utils/currency";
 import { calcLineTotal, calcSectionSubtotal, calcQuoteTotal } from "@/lib/utils/quote";
 import { kitContents } from "@/lib/utils/kits";
@@ -82,6 +83,5 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{background:#F9FAFB;p
 </div>
 <script>window.onload=function(){window.print()}<\/script></body></html>`;
 
-  const w = window.open("", "_blank");
-  if (w) { w.document.write(html); w.document.close(); }
+  openPrintWindow(html);
 }

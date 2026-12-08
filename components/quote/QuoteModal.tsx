@@ -173,17 +173,26 @@ export function QuoteModal({
     });
   }
 
-  function handleSave() {
-    if (!draft.client.trim()) return;
-    if (quote) {
-      update(quote.id, draft)
-        .then(() => toast.success("Quote updated"))
-        .catch((err: Error) => toast.error(err.message || "Couldn't update the quote"));
-    } else {
-      add(draft);
-      toast.success("Quote created");
+  const [saving, setSaving] = useState(false);
+
+  // Close only once the save has landed, so the list behind already shows the new amount; on failure keep the draft.
+  async function handleSave() {
+    if (!draft.client.trim() || saving) return;
+    setSaving(true);
+    try {
+      if (quote) {
+        await update(quote.id, draft);
+        toast.success("Quote updated");
+      } else {
+        await add(draft);
+        toast.success("Quote created");
+      }
+      onClose();
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : "Couldn't save the quote");
+    } finally {
+      setSaving(false);
     }
-    onClose();
   }
 
   function handlePrint() {
@@ -214,8 +223,8 @@ export function QuoteModal({
           <>
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
             <Button variant="secondary" icon={Printer} onClick={handlePrint}>Print / PDF</Button>
-            <Button onClick={handleSave} disabled={!draft.client.trim() || !draft.customerId}>
-              {quote ? "Save changes" : "Create quote"}
+            <Button onClick={handleSave} disabled={!draft.client.trim() || !draft.customerId || saving}>
+              {saving ? "Saving…" : quote ? "Save changes" : "Create quote"}
             </Button>
           </>
         ) : (

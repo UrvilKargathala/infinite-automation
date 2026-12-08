@@ -2,8 +2,17 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Architect, ArchitectInput } from "@/types";
+import { queryClient } from "@/lib/queryClient";
 
 export const ARCHITECTS_QUERY_KEY = ["architects"];
+
+/**
+ * Re-read the directory. Call after any save that can add an architect or change its counts — customer
+ * and CRM saves add a newly typed name server-side (ensureArchitect) and change the Customers/CRM columns.
+ */
+export function refreshArchitects() {
+  return queryClient.invalidateQueries({ queryKey: ARCHITECTS_QUERY_KEY });
+}
 
 async function fetchArchitects(): Promise<Architect[]> {
   const res = await fetch("/api/architects");

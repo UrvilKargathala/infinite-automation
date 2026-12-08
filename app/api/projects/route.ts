@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   `;
   await sql`INSERT INTO project_stage_events (project_id, stage) VALUES (${rows[0].id}, ${body.stage})`;
   const created = toProject(rows[0]);
-  await ensureArchitect(created.architect);
+  await ensureArchitect(created.architect, `CRM record ${created.customerName}`);
 
   if (me) {
     await logAction({

@@ -9,11 +9,11 @@ import { CustomerPicker } from "@/components/customers/CustomerPicker";
 import type { Ticket, TicketCategory, TicketPriority, TicketStatus } from "@/types";
 import { Select } from "@/components/ui/Select";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { useAssignees } from "@/lib/hooks/useAssignees";
 
 const categories: TicketCategory[] = ["Installation", "Repair", "Maintenance", "General"];
 const priorities: TicketPriority[] = ["Low", "Medium", "High", "Urgent"];
 const statuses: TicketStatus[] = ["Open", "In Progress", "On Hold", "Resolved", "Closed"];
-const supportTeam = ["Urvil Kargathala", "Henil Patel", "Tirth", "Chirag"];
 
 interface Props {
   open: boolean;
@@ -34,7 +34,8 @@ export function TicketModal({ open, onClose, ticket, defaultStatus, onSave, onDe
   const [category, setCategory] = useState<TicketCategory>("General");
   const [priority, setPriority] = useState<TicketPriority>("Medium");
   const [status, setStatus] = useState<TicketStatus>("Open");
-  const [assigned, setAssigned] = useState(supportTeam[0]);
+  const [assigned, setAssigned] = useState("");
+  const { names: assignees, defaultName } = useAssignees(assigned);
   const [lastContact, setLastContact] = useState("");
 
   useEffect(() => {
@@ -61,10 +62,15 @@ export function TicketModal({ open, onClose, ticket, defaultStatus, onSave, onDe
       setCategory("General");
       setPriority("Medium");
       setStatus(defaultStatus ?? "Open");
-      setAssigned(supportTeam[0]);
+      setAssigned("");
       setLastContact(new Date().toISOString().slice(0, 10));
     }
   }, [open, ticket, defaultStatus]);
+
+  // Users can load after the modal opens — fill the default assignee once they arrive.
+  useEffect(() => {
+    if (open && !assigned && defaultName) setAssigned(defaultName);
+  }, [open, assigned, defaultName]);
 
   function handleSave() {
     if (!customerId) return;
@@ -162,7 +168,7 @@ export function TicketModal({ open, onClose, ticket, defaultStatus, onSave, onDe
         <div>
           <label className={labelClass}>Assigned to</label>
           <Select className={inputClass} value={assigned} onChange={(e) => setAssigned(e.target.value)}>
-            {supportTeam.map((s) => <option key={s} value={s}>{s}</option>)}
+            {assignees.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </div>
         <div className="sm:col-span-2">

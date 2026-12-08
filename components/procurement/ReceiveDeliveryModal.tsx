@@ -38,13 +38,17 @@ export function ReceiveDeliveryModal({ po, products, onClose }: { po: VendorPO; 
       body: JSON.stringify({ lines: rows.filter((r) => r.n > 0).map((r) => ({ itemId: r.item.id, qty: r.n })) }),
     });
     const body = await res.json();
-    setSaving(false);
     if (!res.ok) {
+      setSaving(false);
       toast.error(body.error ?? "Couldn't record the delivery");
       return;
     }
-    queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY });
-    queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY });
+    // Wait for the lists to reload so the PO row no longer offers Receive when the modal closes.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY }),
+    ]);
+    setSaving(false);
     toast.success(`${units} unit(s) received — ${(body as VendorPO).status}`);
     onClose();
   }
