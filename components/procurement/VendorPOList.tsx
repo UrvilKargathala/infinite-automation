@@ -28,6 +28,8 @@ export const poStatusColor: Record<VendorPOStatus, string> = {
 
 const th = "py-2.5 pr-4 text-xs uppercase tracking-wider text-text-muted font-normal text-left whitespace-nowrap";
 const td = "py-3 pr-4 text-sm align-top";
+// Actions stay pinned to the right edge, so on a narrow screen the buttons never scroll out of view.
+const stickyCell = "sticky right-0 bg-white/85 backdrop-blur-sm";
 
 function poTotal(po: VendorPO): number | null {
   if (po.items.every((i) => i.unitCost == null)) return null;
@@ -42,6 +44,10 @@ export function VendorPOList({ highlightId }: { highlightId?: number | null }) {
   const queryClient = useQueryClient();
   const [receiving, setReceiving] = useState<VendorPO | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const refreshLists = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY }),
+  ]);
 
   async function act(po: VendorPO, action: "issue" | "cancel" | "close", ask: ConfirmOptions, done: string) {
     if (!(await confirmDialog(ask))) return;
@@ -52,13 +58,14 @@ export function VendorPOList({ highlightId }: { highlightId?: number | null }) {
       body: JSON.stringify({ action }),
     });
     const body = await res.json();
-    setBusyId(null);
     if (!res.ok) {
+      setBusyId(null);
       toast.error(body.error ?? "Couldn't update the PO");
       return;
     }
-    queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY });
-    queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY });
+    // Keep the row busy until the lists have reloaded, so its buttons never show the old status.
+    await refreshLists();
+    setBusyId(null);
     toast.success(done);
   }
 
@@ -68,13 +75,14 @@ export function VendorPOList({ highlightId }: { highlightId?: number | null }) {
     setBusyId(po.id);
     const res = await fetch(`/api/procurement/pos/${po.id}`, { method: "DELETE" });
     const body = await res.json().catch(() => ({}));
-    setBusyId(null);
     if (!res.ok) {
+      setBusyId(null);
       toast.error(body.error ?? "Couldn't delete the PO");
       return;
     }
-    queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY });
-    queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY });
+    // Keep the row busy until the lists have reloaded, so its buttons never show the old status.
+    await refreshLists();
+    setBusyId(null);
     toast.success(`${po.number} deleted`);
   }
 
@@ -108,11 +116,11 @@ export function VendorPOList({ highlightId }: { highlightId?: number | null }) {
             <Button variant="secondary" size="sm" icon={Download} onClick={handleExport}>Export</Button>
           </div>
           <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px]">
+          <table className="w-full min-w-[880px]">
             <thead>
               <tr className="border-b border-border/60">
                 <th className={th}>PO</th><th className={th}>Vendor</th><th className={th}>Items</th>
-                <th className={th}>Received</th><th className={th}>Total</th><th className={th}>Status</th><th className={th}>Created</th><th className={`${th} text-right`}>Actions</th>
+                <th className={th}>Received</th><th className={th}>Total</th><th className={th}>Status</th><th className={th}>Created</th><th className={`${th} ${stickyCell} text-right pl-4`}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -126,7 +134,7 @@ export function VendorPOList({ highlightId }: { highlightId?: number | null }) {
                       <div className="text-text-primary">{po.vendorName}</div>
                       {po.vendorName !== po.brand && <div className="text-xs text-text-muted">{po.brand}</div>}
                     </td>
-                    <td className={`${td} max-w-[320px]`}>
+                    <td className={`${td} max-w-[220px]`}>
                       <div className="text-text-primary"><Num>{po.items.length}</Num> product(s) · <Num>{ordered}</Num> unit(s)</div>
                       <div className="text-xs text-text-muted truncate">
                         {po.items.map((i) => `${nameOf.get(i.productId) ?? "#" + i.productId} ×${i.qtyOrdered}`).join(", ")}
@@ -136,8 +144,8 @@ export function VendorPOList({ highlightId }: { highlightId?: number | null }) {
                     <td className={td}><Price value={poTotal(po)} currency={po.currency} /></td>
                     <td className={td}><Badge color={poStatusColor[po.status]}>{po.status}</Badge></td>
                     <td className={`${td} text-text-muted whitespace-nowrap`}>{po.createdAt.slice(0, 10)}</td>
-                    <td className={`${td} text-right`}>
-                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                    <td className={`${td} ${stickyCell} text-right pl-4`}>
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                         {po.status === "Draft" && (
                           <Button size="sm" icon={Send} disabled={busyId === po.id}
                             onClick={() => act(po, "issue", { title: `Issue ${po.number} to ${po.vendorName}?`, message: "It will count as incoming stock.", confirmLabel: "Issue" }, `${po.number} issued`)}>Issue</Button>

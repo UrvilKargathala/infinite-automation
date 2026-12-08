@@ -49,7 +49,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     : [];
 
   const updated = toProject(rows[0]);
-  await ensureArchitect(updated.architect);
+  await ensureArchitect(updated.architect, `CRM record ${updated.customerName}`);
 
   if (me) {
     if (stageChanged) {

@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { logAction } from "@/lib/api/audit";
 import type { Architect, ArchitectInput } from "@/types";
 
 export function toArchitect(row: Record<string, unknown>): Architect {
@@ -21,9 +22,19 @@ export function cleanArchitect(body: Partial<ArchitectInput>): ArchitectInput {
   return { name: t(body.name), firm: t(body.firm), phone: t(body.phone), email: t(body.email), city: t(body.city), state: t(body.state), notes: t(body.notes) };
 }
 
-/** A name typed on a customer or CRM record joins the Architects directory if it isn't there yet (server only). */
-export async function ensureArchitect(name: string | null | undefined): Promise<void> {
+/**
+ * A name typed on a customer or CRM record joins the Architects directory if it isn't there yet (server only).
+ * A newly added name is written to the audit log like any other architect create; `from` says which record
+ * brought it in (e.g. "customer Rahul Verma").
+ */
+export async function ensureArchitect(name: string | null | undefined, from?: string): Promise<void> {
   const n = name?.trim();
   if (!n) return;
-  await sql`INSERT INTO architects (name) VALUES (${n}) ON CONFLICT ((lower(name))) DO NOTHING`;
+  const rows = await sql`INSERT INTO architects (name) VALUES (${n}) ON CONFLICT ((lower(name))) DO NOTHING RETURNING id, name`;
+  if (rows.length === 0) return;
+  await logAction({
+    module: "CRM", action: "create", entityType: "architect", entityId: Number(rows[0].id), entityName: rows[0].name as string,
+    summary: `Added architect ${rows[0].name}${from ? ` (from ${from})` : ""}`,
+    changes: { after: { name: rows[0].name } },
+  });
 }

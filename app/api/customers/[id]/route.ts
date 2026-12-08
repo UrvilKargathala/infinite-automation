@@ -58,7 +58,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     RETURNING *
   `;
   const updated = toCustomer(rows[0]);
-  await ensureArchitect(updated.architect);
+  await ensureArchitect(updated.architect, `customer ${updated.name}`);
 
   if (me) {
     const changes = diffFields(

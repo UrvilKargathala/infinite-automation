@@ -50,12 +50,13 @@ export function CreatePOModal({ brand, lines, onClose, onCreated }: {
       }),
     });
     const body = await res.json();
-    setSaving(false);
     if (!res.ok) {
+      setSaving(false);
       toast.error(body.error ?? "Couldn't create the PO");
       return;
     }
-    queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY });
+    await queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY });
+    setSaving(false);
     toast.success(`Draft ${body.number} created`);
     onCreated(body as VendorPO);
   }

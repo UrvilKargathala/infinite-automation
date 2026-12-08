@@ -1,3 +1,4 @@
+import { openPrintWindow } from "@/lib/utils/printWindow";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { Product, VendorPO } from "@/types";
 
@@ -61,6 +62,5 @@ ${po.notes ? `<div style="margin-top:24px;font-size:13px;color:#64748B;white-spa
 <div class="signatures"><div class="sig-line">Authorized Signatory — Infinite Automation</div><div class="sig-line">Vendor Acknowledgement</div></div>
 <script>window.onload=function(){window.print()}<\/script></body></html>`;
 
-  const w = window.open("", "_blank");
-  if (w) { w.document.write(html); w.document.close(); }
+  openPrintWindow(html);
 }

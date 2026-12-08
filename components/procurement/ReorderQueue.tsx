@@ -16,8 +16,8 @@ import { Select } from "@/components/ui/Select";
 
 interface Row { product: Product; s: StockStatus; drafts: string[] }
 
-const th = "px-4 py-3 text-xs uppercase tracking-wider text-text-muted font-normal text-left whitespace-nowrap";
-const td = "px-4 py-3 text-sm";
+const th = "px-3 py-3 text-xs uppercase tracking-wider text-text-muted font-normal text-left whitespace-nowrap";
+const td = "px-3 py-3 text-sm";
 const control = "glass-control border border-border rounded-lg py-2.5 px-3 text-sm text-text-primary focus:border-brand-blue focus:outline-none";
 
 /** Every product where available < min buffer, in one table, with the suggested order and its breakdown. */
@@ -105,7 +105,7 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px]">
+          <table className="w-full min-w-[900px]">
             <thead>
               <tr className="bg-white/35">
                 <th className={`${th} w-10`} />

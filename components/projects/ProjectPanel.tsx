@@ -29,9 +29,7 @@ import { CANCELLED, CANCELLED_COLOR, stageColor } from "@/lib/utils/pipeline";
 import { ProjectFulfilment } from "./ProjectFulfilment";
 import type { Project, ProjectStage, ProjectStageEvent, ProjectMessage, Attachment } from "@/types";
 import { Select } from "@/components/ui/Select";
-
-const supportTeam = ["Urvil Kargathala", "Henil Patel", "Tirth", "Chirag"];
-
+import { useAssignees } from "@/lib/hooks/useAssignees";
 
 function historyTimeLabel(iso: string): string {
   return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) +
@@ -98,6 +96,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
 
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<{ siteAddress: string; assigned: string; architect: string; quoteId: number | null; notes: string } | null>(null);
+  const { names: assignees } = useAssignees(form?.assigned ?? project?.assigned);
   // Chat is the main view (CRM conversation); Details is one tap away via the info button.
   const [activeTab, setActiveTab] = useState<"details" | "chat">("chat");
   const [starredOnly, setStarredOnly] = useState(false);
@@ -460,7 +459,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
               <div>
                 <label className={labelClass}>Assigned to</label>
                 <Select className={inputClass} value={form.assigned} onChange={(e) => setForm({ ...form, assigned: e.target.value })}>
-                  {supportTeam.map((s) => <option key={s} value={s}>{s}</option>)}
+                  {assignees.map((s) => <option key={s} value={s}>{s}</option>)}
                 </Select>
               </div>
               <div>

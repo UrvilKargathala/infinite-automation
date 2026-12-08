@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { toast } from "sonner";
 import type { Project, ProjectStage } from "@/types";
+import { refreshArchitects } from "@/lib/hooks/useArchitects";
 
 interface ProjectStore {
   projects: Project[];
@@ -36,13 +37,19 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   add: async (project) => {
     const res = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(project) });
     const created = await res.json();
+    if (!res.ok) {
+      toast.error(created.error ?? "Couldn't add the CRM record");
+      throw new Error(created.error ?? "Couldn't add the CRM record");
+    }
     set((s) => ({ projects: [...s.projects, created] }));
+    refreshArchitects();
   },
   update: async (id, patch) => {
     const res = await fetch(`/api/projects/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
     const updated = await res.json();
     if (!res.ok) throw new Error(updated.error ?? "Couldn't update the project");
     set((s) => ({ projects: s.projects.map((p) => (p.id === id ? updated : p)) }));
+    refreshArchitects();
   },
   remove: async (id) => {
     const prev = get().projects;

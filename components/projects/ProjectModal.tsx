@@ -8,8 +8,7 @@ import { usePipelineStages } from "@/lib/hooks/usePipelineStages";
 import { STAGE_INQUIRY } from "@/lib/utils/pipeline";
 import type { ProjectStage } from "@/types";
 import { Select } from "@/components/ui/Select";
-
-const supportTeam = ["Urvil Kargathala", "Henil Patel", "Tirth", "Chirag"];
+import { useAssignees } from "@/lib/hooks/useAssignees";
 
 export interface NewProjectData {
   customerId: number;
@@ -24,14 +23,16 @@ interface Props {
   open: boolean;
   onClose: () => void;
   defaultStage?: ProjectStage;
-  onSave: (data: NewProjectData) => void;
+  /** Resolve when saved; reject to keep the modal open (the caller shows the error). */
+  onSave: (data: NewProjectData) => Promise<unknown>;
 }
 
 export function ProjectModal({ open, onClose, defaultStage, onSave }: Props) {
   const [customerId, setCustomerId] = useState<number | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [siteAddress, setSiteAddress] = useState("");
-  const [assigned, setAssigned] = useState(supportTeam[0]);
+  const [assigned, setAssigned] = useState("");
+  const { names: assignees, defaultName } = useAssignees(assigned);
   const [architect, setArchitect] = useState("");
   const { stages } = usePipelineStages();
   const [stage, setStage] = useState<ProjectStage>(STAGE_INQUIRY);
@@ -41,22 +42,37 @@ export function ProjectModal({ open, onClose, defaultStage, onSave }: Props) {
     setCustomerId(null);
     setCustomerName("");
     setSiteAddress("");
-    setAssigned(supportTeam[0]);
+    setAssigned("");
     setArchitect("");
     setStage(defaultStage ?? STAGE_INQUIRY);
   }, [open, defaultStage]);
 
-  function handleSave() {
-    if (!customerId) return;
-    onSave({
-      customerId,
-      customerName: customerName.trim(),
-      siteAddress: siteAddress.trim(),
-      assigned,
-      architect: architect.trim(),
-      stage,
-    });
-    onClose();
+  // Users can load after the modal opens — fill the default assignee once they arrive.
+  useEffect(() => {
+    if (open && !assigned && defaultName) setAssigned(defaultName);
+  }, [open, assigned, defaultName]);
+
+  const [saving, setSaving] = useState(false);
+
+  // Close only once the record exists, so the board already shows the new card.
+  async function handleSave() {
+    if (!customerId || saving) return;
+    setSaving(true);
+    try {
+      await onSave({
+        customerId,
+        customerName: customerName.trim(),
+        siteAddress: siteAddress.trim(),
+        assigned,
+        architect: architect.trim(),
+        stage,
+      });
+      onClose();
+    } catch {
+      // The store already toasted the error; keep the form open.
+    } finally {
+      setSaving(false);
+    }
   }
 
   const inputClass =
@@ -71,7 +87,7 @@ export function ProjectModal({ open, onClose, defaultStage, onSave }: Props) {
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSave} disabled={!customerId}>Save</Button>
+          <Button onClick={handleSave} disabled={!customerId || saving}>{saving ? "Saving…" : "Save"}</Button>
         </>
       }
     >
@@ -89,7 +105,7 @@ export function ProjectModal({ open, onClose, defaultStage, onSave }: Props) {
         <div>
           <label className={labelClass}>Assigned to</label>
           <Select className={inputClass} value={assigned} onChange={(e) => setAssigned(e.target.value)}>
-            {supportTeam.map((s) => <option key={s} value={s}>{s}</option>)}
+            {assignees.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </div>
         <div>

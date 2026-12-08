@@ -83,16 +83,17 @@ export function OrderSlip({ projectId }: { projectId: number }) {
 
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="flex items-center justify-between gap-3 flex-wrap print:hidden">
-        <Link href="/crm" className="inline-flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary">
-          <ArrowLeft size={16} /> CRM
-        </Link>
-        <Button variant="secondary" icon={Printer} onClick={() => window.print()}>Print</Button>
-      </div>
+      <Link href="/crm" className="inline-flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary print:hidden">
+        <ArrowLeft size={16} /> CRM
+      </Link>
 
-      <div className="mt-4 mb-6">
-        <h1 className="text-3xl font-light text-text-primary">Order slip</h1>
-        <p className="text-sm text-text-secondary mt-1">Internal fulfilment sheet — not for the customer.</p>
+      {/* Print sits on the title row: the top row's right side is under the floating header (clock, bell, avatar). */}
+      <div className="mt-4 mb-6 flex items-end justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-3xl font-light text-text-primary">Order slip</h1>
+          <p className="text-sm text-text-secondary mt-1">Internal fulfilment sheet — not for the customer.</p>
+        </div>
+        <Button variant="secondary" icon={Printer} onClick={() => window.print()} className="print:hidden">Print</Button>
       </div>
 
       <div className={`${card} mb-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm`}>

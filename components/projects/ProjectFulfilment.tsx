@@ -8,6 +8,7 @@ import { PackageCheck, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useProjectStore } from "@/lib/store/useProjectStore";
 import { useQuoteStore } from "@/lib/store/useQuoteStore";
+import { queryClient } from "@/lib/queryClient";
 import type { Project } from "@/types";
 
 /** Confirm-the-deal card in the project panel: reserves the linked quote's stock, then links to the order slip. */
@@ -16,7 +17,7 @@ export function ProjectFulfilment({ project }: { project: Project }) {
   const [busy, setBusy] = useState(false);
 
   async function handleConfirm() {
-    if (!(await confirmDialog({ title: "Confirm this deal?", message: "The linked quote is marked Accepted and its items are reserved from stock.", confirmLabel: "Confirm" }))) return;
+    if (!(await confirmDialog({ title: "Confirm this deal?", message: "The linked quote is marked Accepted, its items are reserved from stock, and a record still before Confirm Order moves there.", confirmLabel: "Confirm" }))) return;
     setBusy(true);
     const error = await confirm(project.id);
     setBusy(false);
@@ -28,6 +29,8 @@ export function ProjectFulfilment({ project }: { project: Project }) {
     useQuoteStore.setState((s) => ({
       quotes: s.quotes.map((q) => (q.id === project.quoteId ? { ...q, status: "Accepted" } : q)),
     }));
+    // Confirming can move the record to Confirm Order, which adds a stage-history row.
+    queryClient.invalidateQueries({ queryKey: ["project-history", project.id] });
     toast.success("Deal confirmed and stock reserved");
   }
 
