@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Mail, Phone, MapPin, Ticket as TicketIcon, Layers, FileText } from "lucide-react";
+import { X, Mail, Phone, MapPin, Layers, FileText } from "lucide-react";
 import type { Customer, CustomerSegment } from "@/types";
 import { SkeletonList } from "@/components/ui/Skeleton";
 
@@ -90,24 +90,6 @@ export function CustomerDetailPanel({ customerId, onClose }: { customerId: numbe
                 </div>
               )}
               {data.notes && <div className="text-sm text-text-muted italic mt-2">{data.notes}</div>}
-            </div>
-
-            <div>
-              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-text-muted mb-2">
-                <TicketIcon size={12} /> Tickets ({data.tickets.length})
-              </div>
-              <div className="space-y-1.5">
-                {data.tickets.length === 0 ? (
-                  <div className="text-xs text-text-muted py-2">No tickets yet</div>
-                ) : (
-                  data.tickets.map((t) => (
-                    <div key={t.id} className={rowClass}>
-                      <span className="text-sm text-text-primary truncate">{t.subject}</span>
-                      <span className="text-xs text-text-muted shrink-0">{t.status}</span>
-                    </div>
-                  ))
-                )}
-              </div>
             </div>
 
             <div>

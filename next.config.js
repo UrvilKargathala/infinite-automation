@@ -4,6 +4,9 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/projects", destination: "/crm", permanent: true },
+      // Tickets was removed from the app — old ticket links land on the CRM board.
+      { source: "/tickets", destination: "/crm", permanent: false },
+      { source: "/tickets/:path*", destination: "/crm", permanent: false },
       { source: "/projects/:path*", destination: "/crm/:path*", permanent: true },
     ];
   },

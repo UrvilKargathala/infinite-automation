@@ -25,7 +25,7 @@ export function TopCustomers({ entries, totalCustomers, inactiveCount, currency 
         <div className="text-center text-text-muted text-sm py-8">No accepted quotes linked to a customer yet</div>
       ) : (
         <div className="space-y-4">
-          {entries.map(({ customer, revenue, ticketCount }, i) => (
+          {entries.map(({ customer, revenue }, i) => (
             <div key={customer.id} className="flex items-center gap-3">
               <span className="text-xs text-text-muted w-4 shrink-0"><Num>{i + 1}</Num></span>
               <Avatar name={customer.name} size="sm" />
@@ -41,7 +41,7 @@ export function TopCustomers({ entries, totalCustomers, inactiveCount, currency 
                   />
                 </div>
                 <div className="text-xs text-text-muted mt-1">
-                  {customer.segment} · <Num>{ticketCount}</Num> ticket{ticketCount === 1 ? "" : "s"}
+                  {customer.segment}
                 </div>
               </div>
             </div>

@@ -54,7 +54,7 @@ export function useNavItems(): NavItem[] {
 
   const items: NavItem[] = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutGrid, group: "Workspace" },
-    { label: "CRM", href: "/crm", icon: Briefcase, group: "Workspace", activeMatch: ["/tickets", "/crm", "/complaints"], count: activeProjects, attention: waiting("complaints") + waiting("crm") + waiting("ticketChats") + waiting("tickets") },
+    { label: "CRM", href: "/crm", icon: Briefcase, group: "Workspace", activeMatch: ["/crm", "/complaints"], count: activeProjects, attention: waiting("complaints") + waiting("crm") },
     { label: "Customers", href: "/customers", icon: Users, group: "Workspace", count: customers },
     { label: "Quote", href: "/quote", icon: FileText, group: "Workspace", count: activeQuotes, attention: waiting("quotes") },
     { label: "Master File", href: "/master", icon: Database, group: "Catalogue", count: products },

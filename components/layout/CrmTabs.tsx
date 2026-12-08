@@ -6,10 +6,9 @@ import { usePathname } from "next/navigation";
 const tabs = [
   { label: "CRM", href: "/crm" },
   { label: "Complaints", href: "/complaints" },
-  { label: "Tickets", href: "/tickets" },
 ];
 
-/** CRM section switcher: the pipeline board, the complaints list and the tickets board. */
+/** CRM section switcher: the pipeline board, and the complaints list. */
 export function CrmTabs() {
   const pathname = usePathname();
   return (

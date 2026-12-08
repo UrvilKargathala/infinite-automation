@@ -146,7 +146,6 @@ export default function ProfilePage() {
                 </div>
               </div>
               {[
-                { label: "New ticket alerts", on: me.ticketAlerts },
                 { label: "Quote status alerts", on: me.quoteAlerts },
               ].map(({ label, on }) => (
                 <div key={label} className="flex items-center justify-between text-sm px-1">
