@@ -58,11 +58,14 @@ export function Sidebar() {
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pt-2">
+      {/* Links and the bottom cards scroll as one column: on a short screen the cards follow the links
+          instead of sitting on top of them; on a tall one mt-auto still pins the cards to the bottom. */}
+      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden">
+      <nav className="px-3 pt-2">
         <NavLinks items={items} collapsed={collapsed} />
       </nav>
 
-      <div className="px-3 pb-3 pt-2 space-y-2">
+      <div className="mt-auto px-3 pb-3 pt-2 space-y-2">
         {collapsed ? (
           <Link
             href="/quote?new=1"
@@ -104,6 +107,7 @@ export function Sidebar() {
             )}
           </Link>
         )}
+      </div>
       </div>
     </aside>
   );

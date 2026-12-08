@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { ensureArchitect } from "@/lib/architectsDb";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { logAction, diffFields } from "@/lib/api/audit";
 import { toCustomer } from "@/lib/customersDb";
@@ -57,6 +58,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     RETURNING *
   `;
   const updated = toCustomer(rows[0]);
+  await ensureArchitect(updated.architect);
 
   if (me) {
     const changes = diffFields(

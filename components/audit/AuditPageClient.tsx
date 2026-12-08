@@ -157,7 +157,7 @@ export function AuditPageClient() {
         <StatCard label="Total events" value={stats?.total ?? 0} icon={Activity} />
         <StatCard label="Today" value={stats?.today ?? 0} icon={CalendarClock} valueClass="text-brand-blue" />
         <StatCard label="This week" value={stats?.thisWeek ?? 0} icon={CalendarRange} />
-        <StatCard label="Modules active" value={stats?.modulesActiveToday ?? 0} icon={LayoutGrid} />
+        <StatCard label="Modules active this week" value={stats?.modulesActiveThisWeek ?? 0} icon={LayoutGrid} />
       </div>
 
       {/* Filter bar */}

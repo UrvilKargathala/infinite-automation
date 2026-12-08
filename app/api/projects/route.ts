@@ -1,6 +1,7 @@
 import { notifyAssignee } from "@/lib/api/notifications";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { ensureArchitect } from "@/lib/architectsDb";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { isValidProjectStage } from "@/lib/pipelineDb";
 import { logAction } from "@/lib/api/audit";
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
   `;
   await sql`INSERT INTO project_stage_events (project_id, stage) VALUES (${rows[0].id}, ${body.stage})`;
   const created = toProject(rows[0]);
+  await ensureArchitect(created.architect);
 
   if (me) {
     await logAction({

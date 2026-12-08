@@ -75,7 +75,7 @@ export function ConfirmHost() {
           </span>
           <div className="min-w-0">
             <h2 className="text-base text-text-primary leading-snug">{options.title}</h2>
-            {options.message && <p className="mt-1 text-sm text-text-secondary leading-relaxed">{options.message}</p>}
+            {options.message && <p className="mt-1 text-sm text-text-secondary leading-relaxed whitespace-pre-line">{options.message}</p>}
           </div>
         </div>
         <div className="mt-5 flex items-center justify-end gap-2">

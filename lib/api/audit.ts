@@ -146,7 +146,8 @@ export interface AuditStats {
   total: number;
   today: number;
   thisWeek: number;
-  modulesActiveToday: number;
+  /** Distinct modules with activity in the last 7 days (same window as thisWeek). */
+  modulesActiveThisWeek: number;
 }
 
 export async function getAuditStats(role: Role): Promise<AuditStats> {
@@ -154,12 +155,12 @@ export async function getAuditStats(role: Role): Promise<AuditStats> {
   const [totalRow] = await sql`SELECT count(*) AS n FROM audit_logs`;
   const [todayRow] = await sql`SELECT count(*) AS n FROM audit_logs WHERE timestamp >= date_trunc('day', now())`;
   const [weekRow] = await sql`SELECT count(*) AS n FROM audit_logs WHERE timestamp >= now() - INTERVAL '7 days'`;
-  const [modulesRow] = await sql`SELECT count(DISTINCT module) AS n FROM audit_logs WHERE timestamp >= date_trunc('day', now())`;
+  const [modulesRow] = await sql`SELECT count(DISTINCT module) AS n FROM audit_logs WHERE timestamp >= now() - INTERVAL '7 days'`;
   return {
     total: Number(totalRow.n),
     today: Number(todayRow.n),
     thisWeek: Number(weekRow.n),
-    modulesActiveToday: Number(modulesRow.n),
+    modulesActiveThisWeek: Number(modulesRow.n),
   };
 }
 

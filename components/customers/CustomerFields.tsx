@@ -4,10 +4,15 @@ import { useMemo, useState } from "react";
 import { Select } from "@/components/ui/Select";
 import { useCustomerStore } from "@/lib/store/useCustomerStore";
 import { useProjectStore } from "@/lib/store/useProjectStore";
+import { useArchitects } from "@/lib/hooks/useArchitects";
+import { INDIA_STATES, citiesFor, stateOfCity } from "@/lib/utils/indiaPlaces";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** Architect picker: names already used on customers or CRM records, plus "+ Add Architect" to type a new one. */
+/**
+ * Architect picker: the Architects directory (Customers → Architects) plus any older names already typed on
+ * customers or CRM records. "+ Add Architect" types a new name; the parent form saves it to the directory on save.
+ */
 export function ArchitectField({ value, onChange, inputClass, labelClass }: {
   value: string;
   onChange: (v: string) => void;
@@ -16,11 +21,13 @@ export function ArchitectField({ value, onChange, inputClass, labelClass }: {
 }) {
   const customers = useCustomerStore((s) => s.customers);
   const projects = useProjectStore((s) => s.projects);
+  const { architects } = useArchitects();
   const known = useMemo(() => {
-    const names = new Set<string>();
-    [...customers.map((c) => c.architect), ...projects.map((p) => p.architect)].forEach((a) => a?.trim() && names.add(a.trim()));
-    return [...names].sort((a, b) => a.localeCompare(b));
-  }, [customers, projects]);
+    const names = new Map<string, string>();
+    [...architects.map((a) => a.name), ...customers.map((c) => c.architect), ...projects.map((p) => p.architect)]
+      .forEach((a) => { const t = a?.trim(); if (t && !names.has(t.toLowerCase())) names.set(t.toLowerCase(), t); });
+    return [...names.values()].sort((a, b) => a.localeCompare(b));
+  }, [architects, customers, projects]);
   const [typing, setTyping] = useState(false);
   const isNew = typing || (!!value && !known.includes(value));
 
@@ -76,5 +83,70 @@ export function BirthdayField({ day, month, year, onChange, inputClass, labelCla
         </Select>
       </div>
     </div>
+  );
+}
+
+const OTHER_CITY = "__other__";
+
+/** State then City dropdowns (India). City narrows to the chosen state; "Other" lets you type a town that isn't listed. */
+export function StateCityFields({ state, city, onChange, inputClass, labelClass }: {
+  state: string;
+  city: string;
+  onChange: (next: { state: string; city: string }) => void;
+  inputClass: string;
+  labelClass: string;
+}) {
+  const cities = useMemo(() => citiesFor(state), [state]);
+  const [typing, setTyping] = useState(false);
+  const isOther = typing || (!!city && !cities.includes(city));
+  const states = state && !INDIA_STATES.includes(state) ? [state, ...INDIA_STATES] : INDIA_STATES;
+
+  return (
+    <>
+      <div>
+        <label className={labelClass}>State</label>
+        <Select
+          className={inputClass}
+          value={state}
+          onChange={(e) => {
+            const next = e.target.value;
+            // Keep the city only if it belongs to the new state (or was typed by hand).
+            const keep = isOther || citiesFor(next).includes(city);
+            onChange({ state: next, city: keep ? city : "" });
+          }}
+        >
+          <option value="">Select state</option>
+          {states.map((s) => <option key={s} value={s}>{s}</option>)}
+        </Select>
+      </div>
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <label className={labelClass.replace("mb-1", "")}>City</label>
+          {isOther && (
+            <button type="button" className="text-xs text-brand-blue hover:underline" onClick={() => { setTyping(false); onChange({ state, city: "" }); }}>
+              Choose from list
+            </button>
+          )}
+        </div>
+        {isOther ? (
+          <input className={inputClass} value={city} placeholder="Type city or town" autoFocus={typing} onChange={(e) => onChange({ state, city: e.target.value })} />
+        ) : (
+          <Select
+            className={inputClass}
+            value={city}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === OTHER_CITY) { setTyping(true); onChange({ state, city: "" }); return; }
+              // Picking a city with no state chosen fills the state in.
+              onChange({ state: state || stateOfCity(v) || "", city: v });
+            }}
+          >
+            <option value="">Select city</option>
+            {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+            <option value={OTHER_CITY}>Other (type it)</option>
+          </Select>
+        )}
+      </div>
+    </>
   );
 }
