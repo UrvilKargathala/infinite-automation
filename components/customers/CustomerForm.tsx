@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Select } from "@/components/ui/Select";
-import { ArchitectField, BirthdayField } from "./CustomerFields";
+import { ArchitectField, BirthdayField, StateCityFields } from "./CustomerFields";
 import { customerCodeBase, customerFullName, formatSrNo, joinBirthday, splitBirthday } from "@/lib/utils/customer";
 import type { Customer, CustomerInput, CustomerSegment } from "@/types";
 
@@ -55,10 +55,9 @@ export function useCustomerForm(customer: Customer | null, active: boolean) {
 export type CustomerFormState = ReturnType<typeof useCustomerForm>;
 
 /** The customer fields, laid out like the reference Add Customer form. */
-export function CustomerFormFields({ form, customer, notesLabel = "Notes", autoFocus = false }: {
+export function CustomerFormFields({ form, customer, autoFocus = false }: {
   form: CustomerFormState;
   customer: Customer | null;
-  notesLabel?: string;
   autoFocus?: boolean;
 }) {
   const { f, set, bday, setBday } = form;
@@ -110,8 +109,13 @@ export function CustomerFormFields({ form, customer, notesLabel = "Notes", autoF
       {field("Address", "address", { placeholder: "Street, area" })}
 
       <div className="grid grid-cols-3 gap-3">
-        {field("City", "city")}
-        {field("State", "state")}
+        <StateCityFields
+          state={f.state}
+          city={f.city}
+          onChange={({ state, city }) => { set("state", state); set("city", city); }}
+          inputClass={inputClass}
+          labelClass={labelClass}
+        />
         {field("Postcode", "postcode", { inputMode: "numeric" })}
       </div>
 
@@ -124,7 +128,6 @@ export function CustomerFormFields({ form, customer, notesLabel = "Notes", autoF
             {SEGMENTS.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </div>
-        {field(notesLabel, "notes")}
       </div>
     </div>
   );

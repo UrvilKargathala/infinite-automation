@@ -16,6 +16,7 @@ import type { Customer, CustomerInput, CustomerSegment } from "@/types";
 import { customerFullName, formatSrNo } from "@/lib/utils/customer";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
+import { CustomerTabs } from "@/components/layout/CustomerTabs";
 
 const segments: CustomerSegment[] = [
   "Residential", "Hospitality", "Government / Council", "Retail", "Healthcare / Aged Care", "Industrial",
@@ -126,6 +127,7 @@ export default function CustomersPage() {
 
   return (
     <div>
+      <CustomerTabs />
       <h1 className="text-3xl font-normal text-text-primary">Customers</h1>
       <p className="text-sm text-text-secondary mt-1">Every customer, with their tickets, projects, and quotes in one place</p>
 

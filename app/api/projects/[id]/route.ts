@@ -1,8 +1,10 @@
 import { notifyAssignee } from "@/lib/api/notifications";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { ensureArchitect } from "@/lib/architectsDb";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
-import { isValidProjectStage } from "@/lib/pipelineDb";
+import { isValidProjectStage, listStages } from "@/lib/pipelineDb";
+import { stagesCompletedBy } from "@/lib/utils/pipeline";
 import { logAction, diffFields } from "@/lib/api/audit";
 import { toProject } from "@/lib/inventoryDb";
 import type { Project } from "@/types";
@@ -47,18 +49,25 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     : [];
 
   const updated = toProject(rows[0]);
+  await ensureArchitect(updated.architect);
 
   if (me) {
     if (stageChanged) {
+      // Moving forward means the user confirmed the stage(s) left behind were completed (the CRM asks first).
+      const completed = stagesCompletedBy(await listStages(), current.stage, updated.stage);
+      const confirmed = completed.length ? ` (confirmed completed: ${completed.join(", ")})` : "";
       await logAction({
         module: "Projects",
         action: "stage_change",
         entityType: "project",
         entityId: updated.id,
         entityName: updated.customerName,
-        summary: `Moved project ${updated.customerName} from ${current.stage} to ${updated.stage}` +
+        summary: `Moved ${updated.customerName} from ${current.stage} to ${updated.stage}${confirmed}` +
           (released.length > 0 ? ` and released ${released.length} reserved item(s) back to stock` : ""),
-        changes: { before: { stage: current.stage }, after: { stage: updated.stage } },
+        changes: {
+          before: { stage: current.stage },
+          after: completed.length ? { stage: updated.stage, completedStages: completed.join(", ") } : { stage: updated.stage },
+        },
         actor: me,
       });
     }
@@ -83,7 +92,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (updated.assigned !== current.assigned) {
       await notifyAssignee(updated.assigned, me.id, `${me.fullName} assigned you CRM record: ${updated.customerName}`, "#F59E0B", href);
     } else if (stageChanged) {
-      await notifyAssignee(updated.assigned, me.id, `${me.fullName} moved ${updated.customerName} to ${updated.stage}`, "#3A90C3", href);
+      await notifyAssignee(updated.assigned, me.id, `Moved ${updated.customerName} to ${updated.stage}`, "#3A90C3", href);
     }
   }
 

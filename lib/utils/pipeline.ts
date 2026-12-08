@@ -35,3 +35,16 @@ export function stagePhase(stages: PipelineStage[], name: ProjectStage): StagePh
   const confirmIdx = ordered.findIndex((s) => s.name === STAGE_CONFIRM_ORDER);
   return confirmIdx >= 0 && idx < confirmIdx ? "preSale" : "delivery";
 }
+
+/**
+ * Stages a record passes through when it moves forward from `from` to `to`: `from` itself and every stage after it,
+ * up to (not including) `to`. Empty when moving backwards, to the same stage, or to/from Cancelled.
+ */
+export function stagesCompletedBy(stages: PipelineStage[], from: ProjectStage, to: ProjectStage): string[] {
+  if (from === CANCELLED || to === CANCELLED) return [];
+  const ordered = [...stages].sort((a, b) => a.position - b.position).map((s) => s.name);
+  const i = ordered.indexOf(from);
+  const j = ordered.indexOf(to);
+  if (i < 0 || j <= i) return [];
+  return ordered.slice(i, j);
+}

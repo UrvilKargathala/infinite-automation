@@ -1,5 +1,6 @@
 "use client";
 
+import { CrmTabs } from "@/components/layout/CrmTabs";
 import { useSearchParams } from "next/navigation";
 import { useState, useMemo, useEffect } from "react";
 import { ArrowDown, Minus, ArrowUp, AlertTriangle, Search, Plus, Download, SlidersHorizontal } from "lucide-react";
@@ -124,6 +125,7 @@ export function TicketsPageClient() {
 
   return (
     <div>
+      <CrmTabs />
       <h1 className="text-3xl font-normal text-text-primary">CRM Tickets</h1>
       <p className="text-sm text-text-secondary mt-1">Support ticket pipeline — drag cards between statuses</p>
 

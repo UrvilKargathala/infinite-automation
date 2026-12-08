@@ -363,3 +363,18 @@ export interface StockMovement {
   userId: number | null;
   createdAt: string;
 }
+
+/** Architect directory entry (Customers → Architects). Customers and CRM records link by name. */
+export interface Architect {
+  id: number;
+  name: string;
+  firm: string;
+  phone: string;
+  email: string;
+  city: string;
+  state: string;
+  notes: string;
+  createdAt: string;
+}
+
+export type ArchitectInput = Omit<Architect, "id" | "createdAt">;

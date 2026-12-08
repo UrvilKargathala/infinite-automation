@@ -23,6 +23,7 @@ import { ChatBackdrop } from "@/components/chat/ChatBackdrop";
 import { UNREAD_QUERY_KEY } from "@/lib/hooks/useProjectUnread";
 import { CustomerFormFields, useCustomerForm } from "@/components/customers/CustomerForm";
 import { calcQuoteTotal } from "@/lib/utils/quote";
+import { confirmStageMove } from "@/components/projects/confirmStageMove";
 import { usePipelineStages } from "@/lib/hooks/usePipelineStages";
 import { CANCELLED, CANCELLED_COLOR, stageColor } from "@/lib/utils/pipeline";
 import { ProjectFulfilment } from "./ProjectFulfilment";
@@ -331,7 +332,8 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
   }
 
   async function handleStageChange(stage: ProjectStage) {
-    if (!project) return;
+    if (!project || stage === project.stage) return;
+    if (!(await confirmStageMove(stages, project.stage, stage, project.customerName))) return;
     await onSave(project.id, { stage });
     queryClient.invalidateQueries({ queryKey: ["project-history", project.id] });
   }
@@ -445,7 +447,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
           <div className="flex-1 overflow-y-auto p-5 space-y-3">
             <div className="text-xs uppercase tracking-wider text-text-muted">Customer</div>
             {customer ? (
-              <CustomerFormFields form={customerForm} customer={customer} notesLabel="Customer notes" />
+              <CustomerFormFields form={customerForm} customer={customer} />
             ) : (
               <div className="text-sm text-text-muted bg-[#F9FAFB] rounded-xl px-3 py-2.5">No customer is linked to this record.</div>
             )}

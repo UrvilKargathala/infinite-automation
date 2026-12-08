@@ -39,7 +39,17 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
 
   if (isAuthRoute) return <>{children}</>;
 
-  if (!meLoaded) return null;
+  // Until we know who is signed in, show the app frame with a spinner instead of a blank page.
+  if (!meLoaded) {
+    return (
+      <>
+        <div className="app-aurora" aria-hidden />
+        <div className="min-h-screen flex items-center justify-center" role="status" aria-label="Loading">
+          <span className="w-9 h-9 rounded-full border-[3px] border-brand-blue/20 border-t-brand-blue animate-spin" />
+        </div>
+      </>
+    );
+  }
 
   if (meError) {
     return (

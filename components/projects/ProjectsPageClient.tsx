@@ -14,6 +14,7 @@ import { AssigneeStack } from "@/components/tickets/AssigneeStack";
 import { KanbanBoard } from "@/components/projects/KanbanBoard";
 import { CrmSummary } from "@/components/projects/CrmSummary";
 import { CrmTabs } from "@/components/layout/CrmTabs";
+import { confirmStageMove } from "@/components/projects/confirmStageMove";
 import { StageModal } from "@/components/projects/StageModal";
 import { ProjectModal, type NewProjectData } from "@/components/projects/ProjectModal";
 import { ProjectPanel } from "@/components/projects/ProjectPanel";
@@ -88,6 +89,14 @@ export function ProjectsPageClient() {
     toast.success(`Deleted "${stage.name}" stage`);
   }
 
+  // Dragging a card forward asks whether the stage(s) it leaves are completed; "Not yet" leaves it where it was.
+  async function moveStage(id: number, stage: ProjectStage) {
+    const p = projects.find((x) => x.id === id);
+    if (!p || p.stage === stage) return;
+    if (!(await confirmStageMove(stages, p.stage, stage, p.customerName))) return;
+    await updateStage(id, stage);
+  }
+
   function openAdd(stage: ProjectStage) {
     setDefaultStage(stage);
     setModalOpen(true);
@@ -135,6 +144,8 @@ export function ProjectsPageClient() {
       .catch(() => toast.error("Couldn't delete it. Try again."));
   }
 
+  const cancelledCount = projects.filter((p) => p.stage === CANCELLED).length;
+
   if (loading) return <ProjectsSkeleton />;
 
   return (
@@ -159,7 +170,11 @@ export function ProjectsPageClient() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <div className="text-lg text-text-primary">CRM Pipeline</div>
-            <div className="text-xs text-text-muted"><Num>{projects.length}</Num> records</div>
+            <div className="text-xs text-text-muted">
+              {/* Same rule as the Total Active card: cancelled records are counted apart. */}
+              <Num>{projects.length - cancelledCount}</Num> active
+              {cancelledCount > 0 && <> · <Num>{cancelledCount}</Num> cancelled</>}
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -219,7 +234,7 @@ export function ProjectsPageClient() {
           stageFilter={stageFilter}
           hideEmpty={Boolean(assigneeFilter) || search.trim() !== ""}
           showCancelled={showCancelled || stageFilter === CANCELLED}
-          onMoveStage={updateStage}
+          onMoveStage={moveStage}
           onAddProject={openAdd}
           onEditProject={openEdit}
           onAddStage={() => setStageModal({ open: true, editing: null })}

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { ensureArchitect } from "@/lib/architectsDb";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { logAction } from "@/lib/api/audit";
 import { toCustomer, nextCustomerCode } from "@/lib/customersDb";
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
     RETURNING *
   `;
   const created = toCustomer(rows[0]);
+  await ensureArchitect(created.architect);
 
   if (me) {
     await logAction({
