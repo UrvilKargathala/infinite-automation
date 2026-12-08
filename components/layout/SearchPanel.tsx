@@ -3,10 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Search as SearchIcon, Ticket as TicketIcon, Briefcase, FileText, Package, UserCog, Users, MessageSquareWarning, Boxes, Truck,
+  Search as SearchIcon, Briefcase, FileText, Package, UserCog, Users, MessageSquareWarning, Boxes, Truck,
   type LucideIcon,
 } from "lucide-react";
-import { useTicketStore } from "@/lib/store/useTicketStore";
 import { useProjectStore } from "@/lib/store/useProjectStore";
 import { useQuoteStore } from "@/lib/store/useQuoteStore";
 import { useProductStore } from "@/lib/store/useProductStore";
@@ -42,7 +41,6 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
 
   const role = useAuthStore((s) => s.user?.role ?? "Purchase");
-  const tickets = useTicketStore((s) => s.tickets);
   const projects = useProjectStore((s) => s.projects);
   const quotes = useQuoteStore((s) => s.quotes);
   const products = useProductStore((s) => s.products);
@@ -75,8 +73,6 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
     if (!q) return [];
     const top = <T,>(list: T[], test: (x: T) => boolean, map: (x: T) => Hit) => list.filter(test).slice(0, LIMIT).map(map);
     const all: Section[] = [
-      { key: "tickets", label: "Tickets", icon: TicketIcon, path: "/tickets", viaUrl: true,
-        hits: top(tickets, (t) => has(t.subject, t.name, t.company), (t) => ({ id: t.id, title: t.subject, sub: `${t.name} · ${t.company}` })) },
       { key: "projects", label: "CRM records", icon: Briefcase, path: "/crm", viaUrl: true,
         hits: top(projects, (p) => has(p.customerName, p.siteAddress), (p) => ({ id: p.id, title: p.customerName, sub: `${p.stage} · ${p.siteAddress}` })) },
       { key: "complaints", label: "Complaints", icon: MessageSquareWarning, path: "/complaints", viaUrl: true,
@@ -98,7 +94,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
     }
     return all.filter((s) => s.hits.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, tickets, projects, complaints, customers, quotes, products, kits, pos, users, role]);
+  }, [q, projects, complaints, customers, quotes, products, kits, pos, users, role]);
 
   const total = sections.reduce((n, s) => n + s.hits.length, 0);
 

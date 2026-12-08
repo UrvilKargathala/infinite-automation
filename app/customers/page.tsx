@@ -108,7 +108,7 @@ export default function CustomersPage() {
   }
 
   async function handleDelete(id: number) {
-    if (await confirmDialog({ title: "Delete this customer?", message: "Linked tickets, projects, and quotes will keep their history but lose the link.", confirmLabel: "Delete", tone: "danger" })) {
+    if (await confirmDialog({ title: "Delete this customer?", message: "Linked CRM records and quotes will keep their history but lose the link.", confirmLabel: "Delete", tone: "danger" })) {
       remove(id).then(() => toast.success("Customer deleted")).catch(() => {
         // error toast already shown by the store
       });
@@ -131,7 +131,7 @@ export default function CustomersPage() {
     <div>
       <CustomerTabs />
       <h1 className="text-3xl font-normal text-text-primary">Customers</h1>
-      <p className="text-sm text-text-secondary mt-1">Every customer, with their tickets, projects, and quotes in one place</p>
+      <p className="text-sm text-text-secondary mt-1">Every customer, with their CRM records and quotes in one place</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-6 sm:mt-8">
         <StatCard label="Total customers" value={customers.length} icon={Users2} />

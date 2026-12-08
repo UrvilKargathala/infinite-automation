@@ -11,7 +11,7 @@ For all visual, color, typography, and component-styling rules see the companion
 **Name:** Infinite Automation Dashboard
 **Purpose:** Internal operations dashboard for Infinite Automation (infiniteautomation.com.au), a Melbourne-based smart home and building automation company.
 **Users:** Internal team — Super Admin, Admin, Purchase.
-**Modules:** Dashboard, CRM (CRM | Complaints | Tickets tabs — the CRM tab is the Kanban pipeline, internally the `projects` table/routes; Tickets is a Kanban with no sidebar item of its own, reached from the CRM tabs, the bell, search and notification links),  Customers, Quote, Master File, Procurement, User Management, Audit Log.
+**Modules:** Dashboard, CRM (CRM | Complaints tabs — the CRM tab is the Kanban pipeline, internally the `projects` table/routes). **Tickets was removed from the UI** (no tab, sidebar item, bell row, search group or Dashboard card; `/tickets` redirects to `/crm` in `next.config.js`); its tables, API routes and components stay in the codebase, unused — don't re-add Tickets anywhere without asking,  Customers, Quote, Master File, Procurement, User Management, Audit Log.
 **Navigation style:** Dark glass left sidebar (grouped nav with count badges) plus a light header strip; frosted-glass cards on a soft gradient background. Modals stay solid white. See DESIGN_SYSTEM.md.
 
 The company sells hardware (smart switches, controllers, cameras, sensors, Unifi networking gear) and installation services across 6 customer segments: Residential, Hospitality, Government / Council, Retail, Healthcare / Aged Care, Industrial.
