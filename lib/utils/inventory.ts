@@ -69,3 +69,26 @@ export function splitReadyBackordered(
   }
   return result;
 }
+
+/** What a stock row means to a person, worst first. Display only — reordering still runs on `low`. */
+export type StockLevel = "out" | "low" | "unset" | "ok";
+
+export const STOCK_LEVEL_LABEL: Record<StockLevel, string> = {
+  out: "Out of stock",
+  low: "Running low",
+  unset: "No minimum set",
+  ok: "OK",
+};
+
+/**
+ * out   = nothing available to sell (0 or less — negative means confirmed orders exceed stock)
+ * low   = available but under the minimum level (these are in the Reorder queue)
+ * unset = has stock but no minimum level, so it will never be suggested for reorder
+ * ok    = at or above its minimum level
+ */
+export function stockLevel(s: Pick<StockStatus, "available" | "low" | "minBuffer"> | undefined): StockLevel {
+  if (!s || s.available <= 0) return "out";
+  if (s.low) return "low";
+  if (s.minBuffer <= 0) return "unset";
+  return "ok";
+}

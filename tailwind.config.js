@@ -31,8 +31,9 @@ module.exports = {
         },
         text: {
           primary: "#0F172A",
-          secondary: "#64748B",
-          muted: "#94A3B8",
+          // Darkened for glass: muted was #94A3B8 (2.3:1 on frosted cards), now ~4:1; secondary keeps a clear step above it.
+          secondary: "#526072",
+          muted: "#6B7A90",
         },
         success: "#10B981",
         warning: "#F59E0B",

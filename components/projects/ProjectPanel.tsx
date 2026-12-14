@@ -90,6 +90,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
   const { stages } = usePipelineStages();
   const { users, fetchAll: fetchUsers } = useUserStore();
   const myId = useAuthStore((s) => s.user?.id);
+  const myName = useAuthStore((s) => s.user?.fullName ?? "");
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -102,6 +103,8 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
   const [starredOnly, setStarredOnly] = useState(false);
 
   const [text, setText] = useState("");
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const sendingRef = useRef(new Map<number, ProjectMessage>());
   const files = useChatAttachments(project ? `project-${project.id}` : null);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [replyingTo, setReplyingTo] = useState<ProjectMessage | null>(null);
@@ -142,26 +145,50 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
 
   const { data: messages = [] } = useQuery({
     queryKey: ["project-messages", project?.id],
-    queryFn: () => fetchMessages(project!.id),
+    // Keep not-yet-saved messages on screen through the 3s refresh.
+    queryFn: async () => [...(await fetchMessages(project!.id)), ...sendingRef.current.values()],
     enabled: !!project && open,
     refetchInterval: 3000,
   });
 
+  type SendPayload = { text: string; attachments: Attachment[]; replyTo: ProjectMessage | null; tempId: number };
   const sendMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (p: SendPayload) => {
       const res = await fetch(`/api/projects/${project!.id}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: text.trim(), attachments: files.pending, replyToId: replyingTo?.id ?? null }),
+        body: JSON.stringify({ text: p.text, attachments: p.attachments, replyToId: p.replyTo?.id ?? null }),
       });
       if (!res.ok) throw new Error("Failed to send");
       return res.json() as Promise<ProjectMessage>;
     },
-    onSuccess: (msg) => {
-      queryClient.setQueryData<ProjectMessage[]>(["project-messages", project?.id], (prev = []) => [...prev, msg]);
-      setText("");
-      files.clear();
-      setReplyingTo(null);
+    // Show the message straight away; the server round trip takes a couple of seconds.
+    onMutate: (p) => {
+      const temp: ProjectMessage = {
+        id: p.tempId, projectId: project!.id, userId: myId ?? 0, fullName: myName, text: p.text,
+        attachments: p.attachments, createdAt: new Date().toISOString(), replyToId: p.replyTo?.id ?? null,
+        replyToText: p.replyTo?.text ?? null, replyToFullName: p.replyTo?.fullName ?? null,
+        isForwarded: false, deleted: false, edited: false, starred: false,
+      };
+      sendingRef.current.set(p.tempId, temp);
+      queryClient.setQueryData<ProjectMessage[]>(["project-messages", project?.id], (prev = []) => [...prev, temp]);
+    },
+    onSuccess: (msg, p) => {
+      sendingRef.current.delete(p.tempId);
+      // Swap the placeholder for the saved message (the 3s poll may already have added it).
+      queryClient.setQueryData<ProjectMessage[]>(["project-messages", project?.id], (prev = []) => {
+        const rest = prev.filter((m) => m.id !== p.tempId);
+        return rest.some((m) => m.id === msg.id) ? rest : [...rest, msg];
+      });
+    },
+    onError: (_err, p) => {
+      sendingRef.current.delete(p.tempId);
+      queryClient.setQueryData<ProjectMessage[]>(["project-messages", project?.id], (prev = []) => prev.filter((m) => m.id !== p.tempId));
+      // Give the unsent message back without wiping anything typed since.
+      setText((cur) => (cur.trim() ? cur : p.text));
+      files.restore(p.attachments);
+      setReplyingTo((cur) => cur ?? p.replyTo);
+      toast.error("Message not sent — try again");
     },
   });
 
@@ -327,7 +354,12 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
 
   function handleSend() {
     if ((!text.trim() && files.pending.length === 0) || files.busy) return;
-    sendMutation.mutate();
+    // Clear the composer straight away so typing the next message isn't wiped when this one lands.
+    const payload = { text: text.trim(), attachments: files.pending, replyTo: replyingTo, tempId: -Date.now() };
+    setText("");
+    files.clear();
+    setReplyingTo(null);
+    sendMutation.mutate(payload);
   }
 
   async function handleStageChange(stage: ProjectStage) {
@@ -625,7 +657,8 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                                   <Forward size={10} /> Forwarded
                                 </span>
                               )}
-                              {!m.deleted && (
+                              {!m.deleted && m.id < 0 && <span className="ml-auto text-[10px] text-text-muted">Sending…</span>}
+                              {!m.deleted && m.id > 0 && (
                                 <div ref={menuOpenId === m.id ? menuRef : undefined} className="relative ml-auto">
                                   <button
                                     onClick={() => setMenuOpenId((id) => (id === m.id ? null : m.id))}
@@ -645,7 +678,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                                         <Star size={14} className={m.starred ? "fill-current text-warning" : ""} /> {m.starred ? "Unstar" : "Star"}
                                       </button>
                                       <button
-                                        onClick={() => { setReplyingTo(m); setMenuOpenId(null); }}
+                                        onClick={() => { setReplyingTo(m); setMenuOpenId(null); requestAnimationFrame(() => composerRef.current?.focus()); }}
                                         className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
                                       >
                                         <Reply size={14} /> Reply
@@ -762,6 +795,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                   {mentionMatches.map((u) => (
                     <button
                       key={u.id}
+                      onMouseDown={(e) => e.preventDefault()} /* keep focus in the message box */
                       onClick={() => insertMention(u.fullName)}
                       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
                     >
@@ -797,6 +831,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                   <Paperclip size={18} />
                 </button>
                 <textarea
+                  ref={composerRef}
                   className="flex-1 bg-white border border-border rounded-full py-2.5 px-4 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-blue focus:outline-none transition-colors resize-none max-h-32"
                   placeholder="Message... use @ to mention"
                   rows={1}
@@ -824,7 +859,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                 )}
                 <button
                   onClick={handleSend}
-                  disabled={(!text.trim() && files.pending.length === 0) || files.busy || sendMutation.isPending}
+                  disabled={(!text.trim() && files.pending.length === 0) || files.busy}
                   className="w-11 h-11 rounded-full bg-brand-gradient flex items-center justify-center text-white shrink-0 shadow-iconBtn disabled:opacity-40 disabled:bg-none disabled:bg-text-primary/10 disabled:text-text-muted"
                   aria-label="Send"
                 >

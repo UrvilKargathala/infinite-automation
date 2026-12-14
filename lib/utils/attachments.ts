@@ -4,6 +4,8 @@ import type { Attachment } from "@/types";
 export type AttachmentKind = "image" | "video" | "audio" | "pdf" | "sheet" | "doc" | "slides" | "archive" | "text" | "file";
 
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+/** Largest file the server-side fallback upload takes (Vercel caps request bodies at ~4.5 MB). */
+export const PROXY_UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
 
 const EXT: Record<string, AttachmentKind> = {
   jpg: "image", jpeg: "image", png: "image", gif: "image", webp: "image", avif: "image", bmp: "image", svg: "image",

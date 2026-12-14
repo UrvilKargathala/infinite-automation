@@ -71,8 +71,8 @@ background: linear-gradient(135deg, #3A90C3 0%, #44BE4A 100%);
 | `border` | `#E5E7EB` | Only used on inputs, table dividers, table header borders. NOT on cards. |
 | `border.strong` | `#D1D5DB` | Input focus border (when not brand-colored) |
 | `text.primary` | `#0F172A` | Headings, body copy |
-| `text.secondary` | `#64748B` | Subtitles, secondary content, inactive nav |
-| `text.muted` | `#94A3B8` | Placeholders, footnotes, table headers |
+| `text.secondary` | `#526072` | Subtitles, secondary content, inactive nav |
+| `text.muted` | `#6B7A90` | Placeholders, footnotes, table headers |
 
 ### Semantic colors
 | Token | Hex | Use |
@@ -150,6 +150,10 @@ Tinted stat cards (which already use a translucent hex background like `bg-[#3A9
 - `.glass-pop` — floating overlays that are *not* modals: UserMenu, NotificationPanel, SearchPanel, filter popovers, PriceCell popover, chart tooltips, toasts. More opaque (94%→80%) so text stays crisp over busy content.
 - `.glass-tile` — cards nested inside a glass surface: kanban ticket/project cards, pipeline tiles. Kanban lanes (CRM stage columns, ticket status columns) use `.glass-lane` — a firmer cool-tinted lane so it reads against the board and the white cards read against it.
 - `.glass-control` — inputs, selects, secondary buttons, icon buttons (`bg-white/70` + 8px blur). On a white modal they render identically to solid white.
+- `.seg` + `.seg-item` (`.is-active`) — every segmented switch: page tabs (CRM/Complaints, Master, Customers, Procurement) and in-card status tabs. A recessed glass track with a raised, lit white pill for the active item. Don't hand-build tab pills.
+- `.chip` (`.is-active`) — loose filter chips (e.g. Vendor PO status chips); the active chip takes the brand gradient.
+- Tables inside a `.glass` card get a frosted header strip, soft row dividers and a hover state (lighter row + brand-blue left edge) automatically from `globals.css` — no per-table classes needed.
+- Keyboard focus: every button, link and input shows the same soft brand-blue glow ring on `:focus-visible` (set globally in `globals.css`).
 
 **Do NOT apply glass to:** modals (`components/ui/Modal.tsx` and every `*Modal`) or the slide-over detail panels (TicketPanel, ProjectPanel, CustomerDetailPanel) — these stay solid `bg-white`.
 
@@ -377,8 +381,8 @@ theme: {
       },
       text: {
         primary: '#0F172A',
-        secondary: '#64748B',
-        muted: '#94A3B8',
+        secondary: '#526072',
+        muted: '#6B7A90',
       },
       success: '#10B981',
       warning: '#F59E0B',

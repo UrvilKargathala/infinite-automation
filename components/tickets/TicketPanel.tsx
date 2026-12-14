@@ -81,6 +81,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
   const menuRef = useRef<HTMLDivElement>(null);
 
   const [editing, setEditing] = useState(false);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const files = useChatAttachments(ticket ? `ticket-${ticket.id}` : null);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
@@ -124,21 +125,27 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
     refetchInterval: 3000,
   });
 
+  type SendPayload = { text: string; attachments: Attachment[]; replyTo: TicketMessage | null };
   const sendMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (p: SendPayload) => {
       const res = await fetch(`/api/tickets/${ticket!.id}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: text.trim(), attachments: files.pending, replyToId: replyingTo?.id ?? null }),
+        body: JSON.stringify({ text: p.text, attachments: p.attachments, replyToId: p.replyTo?.id ?? null }),
       });
       if (!res.ok) throw new Error("Failed to send");
       return res.json() as Promise<TicketMessage>;
     },
     onSuccess: (msg) => {
-      queryClient.setQueryData<TicketMessage[]>(["ticket-messages", ticket?.id], (prev = []) => [...prev, msg]);
-      setText("");
-      files.clear();
-      setReplyingTo(null);
+      queryClient.setQueryData<TicketMessage[]>(["ticket-messages", ticket?.id], (prev = []) =>
+        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+      );
+    },
+    onError: (_err, p) => {
+      setText((cur) => (cur.trim() ? cur : p.text));
+      files.restore(p.attachments);
+      setReplyingTo((cur) => cur ?? p.replyTo);
+      toast.error("Message not sent — try again");
     },
   });
 
@@ -276,7 +283,12 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
 
   function handleSend() {
     if ((!text.trim() && files.pending.length === 0) || files.busy) return;
-    sendMutation.mutate();
+    // Clear the composer straight away so typing the next message isn't wiped when this one lands.
+    const payload = { text: text.trim(), attachments: files.pending, replyTo: replyingTo };
+    setText("");
+    files.clear();
+    setReplyingTo(null);
+    sendMutation.mutate(payload);
   }
 
   function handleStatusChange(status: TicketStatus) {
@@ -470,7 +482,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                                 {menuOpenId === m.id && (
                                   <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-dropdown border border-border overflow-hidden z-10 text-left">
                                     <button
-                                      onClick={() => { setReplyingTo(m); setMenuOpenId(null); }}
+                                      onClick={() => { setReplyingTo(m); setMenuOpenId(null); requestAnimationFrame(() => composerRef.current?.focus()); }}
                                       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
                                     >
                                       <Reply size={14} /> Reply
@@ -587,6 +599,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                   {mentionMatches.map((u) => (
                     <button
                       key={u.id}
+                      onMouseDown={(e) => e.preventDefault()} /* keep focus in the message box */
                       onClick={() => insertMention(u.fullName)}
                       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
                     >
@@ -621,6 +634,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                   <Paperclip size={16} />
                 </button>
                 <textarea
+                  ref={composerRef}
                   className="flex-1 bg-white border border-border rounded-lg py-2 px-3 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-blue focus:outline-none transition-colors resize-none"
                   placeholder="Message... use @ to mention"
                   rows={1}
@@ -636,7 +650,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                 />
                 <button
                   onClick={handleSend}
-                  disabled={(!text.trim() && files.pending.length === 0) || files.busy || sendMutation.isPending}
+                  disabled={(!text.trim() && files.pending.length === 0) || files.busy}
                   className="w-9 h-9 rounded-full bg-brand-gradient flex items-center justify-center text-white shrink-0 disabled:opacity-40"
                   aria-label="Send"
                 >
