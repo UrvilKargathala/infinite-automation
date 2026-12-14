@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const projectId = Number(params.id);
+  if (!Number.isInteger(projectId)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   const rows = await sql`
     SELECT id, project_id, stage, changed_at::text
     FROM project_stage_events

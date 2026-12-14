@@ -1,4 +1,4 @@
-import type { Ticket, Quote, Customer, CustomerSegment, Complaint, PipelineStage, Project } from "@/types";
+import type { Quote, Customer, CustomerSegment, Complaint, PipelineStage, Project } from "@/types";
 import { CANCELLED, stagePhase } from "@/lib/utils/pipeline";
 import { calcQuoteTotal } from "@/lib/utils/quote";
 
@@ -87,32 +87,85 @@ export function computeRevenueBySegment(quotes: Quote[], customers: Customer[]):
     .sort((a, b) => b.revenue - a.revenue);
 }
 
-/** Customers ranked by accepted-quote revenue, with their linked ticket count. Customers with zero revenue are excluded. */
-export function computeTopCustomers(quotes: Quote[], tickets: Ticket[], customers: Customer[], limit = 5) {
+/** Customers ranked by accepted-quote revenue. Customers with zero revenue are excluded. */
+export function computeTopCustomers(quotes: Quote[], customers: Customer[], limit = 5) {
   const revenueByCustomer = new Map<number, number>();
   quotes
     .filter((q) => q.status === "Accepted" && q.customerId != null)
     .forEach((q) => {
       revenueByCustomer.set(q.customerId!, (revenueByCustomer.get(q.customerId!) ?? 0) + calcQuoteTotal(q).grandTotal);
     });
-  const ticketCountByCustomer = new Map<number, number>();
-  tickets
-    .filter((t) => t.customerId != null)
-    .forEach((t) => {
-      ticketCountByCustomer.set(t.customerId!, (ticketCountByCustomer.get(t.customerId!) ?? 0) + 1);
-    });
   return customers
-    .map((c) => ({ customer: c, revenue: revenueByCustomer.get(c.id) ?? 0, ticketCount: ticketCountByCustomer.get(c.id) ?? 0 }))
+    .map((c) => ({ customer: c, revenue: revenueByCustomer.get(c.id) ?? 0 }))
     .filter((c) => c.revenue > 0)
     .sort((a, b) => b.revenue - a.revenue)
     .slice(0, limit);
 }
 
-/** Customers with no linked ticket, project, or quote at all. */
-export function countInactiveCustomers(customers: Customer[], tickets: Ticket[], projects: { customerId: number | null }[], quotes: Quote[]): number {
+/** Customers with no linked CRM record or quote at all. */
+export function countInactiveCustomers(customers: Customer[], projects: { customerId: number | null }[], quotes: Quote[]): number {
   const linked = new Set<number>();
-  tickets.forEach((t) => t.customerId != null && linked.add(t.customerId));
   projects.forEach((p) => p.customerId != null && linked.add(p.customerId));
   quotes.forEach((q) => q.customerId != null && linked.add(q.customerId));
   return customers.filter((c) => !linked.has(c.id)).length;
+}
+
+const DAY = 86400000;
+const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / DAY));
+
+export const FOLLOW_UP_MIN_DAYS = 7;
+/** From this many idle days a follow-up is shown in red. */
+export const FOLLOW_UP_RED_DAYS = 30;
+
+/** Days since a live, not-yet-installed record last changed stage; null for installed or cancelled records. */
+export function projectIdleDays(p: Project, stages: PipelineStage[]): number | null {
+  if (p.stage === CANCELLED || stagePhase(stages, p.stage) === "done") return null;
+  return daysSince(p.lastStageChange || p.createdAt);
+}
+
+/** Is this record due a follow-up (idle FOLLOW_UP_MIN_DAYS or more)? */
+export function needsFollowUp(p: Project, stages: PipelineStage[]): boolean {
+  return (projectIdleDays(p, stages) ?? 0) >= FOLLOW_UP_MIN_DAYS;
+}
+export const FOLLOW_UP_BUCKETS = [
+  { label: "7–30d", min: 7, max: 30 },
+  { label: "30–60d", min: 30, max: 60 },
+  { label: "60–90d", min: 60, max: 90 },
+  { label: "90d+", min: 90, max: Infinity },
+] as const;
+
+export interface FollowUp { project: Project; idleDays: number; value: number | null }
+
+/**
+ * Live CRM records not yet installed whose stage hasn't moved for FOLLOW_UP_MIN_DAYS or more, stalest first.
+ * `value` is the linked quote's grand total, only when that quote is in `currency` (never mixed).
+ */
+export function computeFollowUps(projects: Project[], quotes: Quote[], stages: PipelineStage[], currency: string) {
+  const quoteById = new Map(quotes.map((q) => [q.id, q]));
+  const items: FollowUp[] = projects
+    .filter((p) => p.stage !== CANCELLED && stagePhase(stages, p.stage) !== "done")
+    .map((p) => {
+      const q = p.quoteId ? quoteById.get(p.quoteId) : undefined;
+      const value = q && (q.currency ?? "INR") === currency ? calcQuoteTotal(q).grandTotal : null;
+      return { project: p, idleDays: daysSince(p.lastStageChange || p.createdAt), value };
+    })
+    .filter((f) => f.idleDays >= FOLLOW_UP_MIN_DAYS)
+    .sort((a, b) => b.idleDays - a.idleDays);
+  const buckets = FOLLOW_UP_BUCKETS.map((b) => ({ ...b, count: items.filter((f) => f.idleDays >= b.min && f.idleDays < b.max).length }));
+  const stuckValue = items.reduce((s, f) => s + (f.value ?? 0), 0);
+  return { items, buckets, stuckValue };
+}
+
+/** Share of all CRM records (cancelled included) that reached Confirm Order or beyond. */
+export function computeConversion(projects: Project[], stages: PipelineStage[]) {
+  const converted = projects.filter((p) => {
+    const ph = stagePhase(stages, p.stage);
+    return p.confirmedAt != null || ph === "delivery" || ph === "done";
+  }).length;
+  const presale = projects.filter((p) => {
+    const ph = stagePhase(stages, p.stage);
+    return p.confirmedAt == null && (ph === "inquiry" || ph === "preSale");
+  }).length;
+  const total = projects.length;
+  return { converted, presale, total, rate: total ? (converted / total) * 100 : 0 };
 }

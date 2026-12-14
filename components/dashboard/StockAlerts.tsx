@@ -1,5 +1,6 @@
 "use client";
 
+import { StockLoadError } from "@/components/procurement/StockLoadError";
 import Link from "next/link";
 import { PackageX } from "lucide-react";
 import { Num } from "@/components/ui/Num";
@@ -13,7 +14,7 @@ const cardClass = "glass lift rounded-3xl p-4 sm:p-6";
 /** Products below their min buffer (worst first) plus what's already on order. Links through to Procurement. */
 export function StockAlerts() {
   const products = useProductStore((s) => s.products);
-  const { byProduct, isLoading } = useStock();
+  const { byProduct, isLoading, isError, retry } = useStock();
   const { data: pos = [] } = usePurchaseOrders();
 
   const low = products
@@ -42,6 +43,8 @@ export function StockAlerts() {
 
       {isLoading ? (
         <SkeletonList rows={4} className="mt-4" />
+      ) : isError ? (
+        <StockLoadError compact onRetry={retry} />
       ) : low.length === 0 ? (
         <div className="flex-1 flex items-center justify-center text-center text-text-muted text-sm py-8">Every product is above its min buffer</div>
       ) : (

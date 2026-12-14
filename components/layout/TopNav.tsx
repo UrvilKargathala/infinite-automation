@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Search, Bell, Menu, X } from "lucide-react";
+import { Search, Bell, Menu, X, Sparkles } from "lucide-react";
+import { InsightsPanel } from "@/components/dashboard/AiSummary";
 import { IconButton } from "@/components/ui/IconButton";
 import { UserMenu } from "@/components/layout/UserMenu";
 import { NotificationPanel } from "@/components/layout/NotificationPanel";
@@ -20,11 +21,11 @@ export function TopNav() {
   const navItems = useNavItems();
   const collapsed = useSidebarStore((s) => s.collapsed);
   const [mobileNav, setMobileNav] = useState(false);
-  const [openPanel, setOpenPanel] = useState<"search" | "notifications" | "user" | null>(null);
+  const [openPanel, setOpenPanel] = useState<"insights" | "search" | "notifications" | "user" | null>(null);
   const menuOpen = openPanel === "user";
   const searchOpen = openPanel === "search";
   const notifOpen = openPanel === "notifications";
-  function togglePanel(panel: "search" | "notifications" | "user") {
+  function togglePanel(panel: "insights" | "search" | "notifications" | "user") {
     setOpenPanel((p) => (p === panel ? null : panel));
   }
   const { unreadCount } = useNotifications();
@@ -54,6 +55,18 @@ export function TopNav() {
         {/* RIGHT — Actions */}
         <div className="flex items-center gap-1 sm:gap-2 lg:ml-auto lg:pointer-events-auto">
           <HeaderClock />
+          <div className="relative">
+            <button
+              onClick={() => togglePanel("insights")}
+              aria-label="Business insights"
+              aria-expanded={openPanel === "insights"}
+              title="Business insights"
+              className="group w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-gradient grid place-items-center text-white shadow-[0_6px_14px_-4px_rgba(58,144,195,0.55)] hover:scale-105 transition-transform"
+            >
+              <Sparkles size={16} className="group-hover:rotate-12 transition-transform" />
+            </button>
+            {openPanel === "insights" && <InsightsPanel onClose={() => setOpenPanel(null)} />}
+          </div>
           <div className="relative">
             <IconButton icon={Search} ariaLabel="Search" onClick={() => togglePanel("search")} />
             {searchOpen && <SearchPanel onClose={() => setOpenPanel(null)} />}

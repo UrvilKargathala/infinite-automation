@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bell, FileCheck, LogOut, Mail, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, FileCheck, LogOut, UserRound, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
@@ -54,7 +54,6 @@ export default function SettingsPage() {
 
   const rows: Row[] = [
     { key: "quoteAlerts", icon: FileCheck, label: "Quote status alerts", desc: "Tell me in-app when a quote is accepted or rejected", value: user?.quoteAlerts ?? false },
-    { key: null, icon: Mail, label: "Daily email summary", desc: "A morning digest of CRM, quotes and stock", value: false, soon: true },
   ];
 
   return (

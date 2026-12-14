@@ -24,6 +24,8 @@ import { useKits } from "@/lib/hooks/useKits";
 import type { Quote, QuoteStatus } from "@/types";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
+import { CountUp } from "@/components/ui/CountUp";
+import { QuoteInsights } from "@/components/quote/QuoteInsights";
 
 const statusConfig: Record<QuoteStatus, { color: string; icon: typeof FileText }> = {
   Draft: { color: "#64748B", icon: FileText },
@@ -144,9 +146,11 @@ export default function QuotePage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6 sm:mt-8">
         {stats.map((s) => (
-          <StatCard key={s.label} label={s.label} value={s.value} icon={s.icon} valueClass={s.valueClass} />
+          <StatCard key={s.label} label={s.label} value={<CountUp value={s.value} />} icon={s.icon} valueClass={s.valueClass} />
         ))}
       </div>
+
+      <QuoteInsights quotes={quotes} currency={currency} active={statusFilter} onPick={setStatusFilter} />
 
       <div className="glass rounded-3xl overflow-hidden mt-6">
         <div className="p-3 sm:p-4 border-b border-border flex items-center gap-3 flex-wrap">

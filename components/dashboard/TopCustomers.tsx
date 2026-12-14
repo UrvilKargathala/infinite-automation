@@ -7,7 +7,6 @@ import type { CurrencyCode } from "@/lib/utils/currency";
 interface Entry {
   customer: Customer;
   revenue: number;
-  ticketCount: number;
 }
 
 export function TopCustomers({ entries, totalCustomers, inactiveCount, currency }: { entries: Entry[]; totalCustomers: number; inactiveCount: number; currency: CurrencyCode }) {

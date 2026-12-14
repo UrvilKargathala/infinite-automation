@@ -1,7 +1,9 @@
 "use client";
 
 import { useDraggable } from "@dnd-kit/core";
-import { MessageCircle } from "lucide-react";
+import { Hourglass, MessageCircle } from "lucide-react";
+import { usePipelineStages } from "@/lib/hooks/usePipelineStages";
+import { FOLLOW_UP_MIN_DAYS, FOLLOW_UP_RED_DAYS, projectIdleDays } from "@/lib/utils/dashboardMetrics";
 import { Avatar } from "@/components/ui/Avatar";
 import { useProjectUnread } from "@/lib/hooks/useProjectUnread";
 import { Price } from "@/components/ui/Price";
@@ -16,6 +18,10 @@ export function ProjectCard({ project, onClick }: { project: Project; onClick: (
   });
   const quote = useQuoteStore((s) => s.quotes.find((q) => q.id === project.quoteId));
   const unread = useProjectUnread()[project.id] ?? 0;
+  const { stages } = usePipelineStages();
+  const idle = projectIdleDays(project, stages);
+  const stale = idle != null && idle >= FOLLOW_UP_MIN_DAYS;
+  const red = stale && idle >= FOLLOW_UP_RED_DAYS;
 
   const style = transform
     ? {
@@ -39,10 +45,21 @@ export function ProjectCard({ project, onClick }: { project: Project; onClick: (
           onClick();
         }
       }}
-      className={`glass-tile rounded-2xl p-4 select-none transition-transform hover:-translate-y-0.5 ${project.stage === "Cancelled" ? "cursor-pointer opacity-70" : "cursor-grab active:cursor-grabbing"} ${isDragging ? "!shadow-drag" : ""}`}
+      className={`rise-in glass-tile rounded-2xl p-4 select-none transition-transform hover:-translate-y-0.5 ${project.stage === "Cancelled" ? "cursor-pointer opacity-70" : "cursor-grab active:cursor-grabbing"} ${isDragging ? "!shadow-drag" : ""}`}
     >
-      {/* Row 1: customer name */}
-      <div className="text-sm text-text-primary line-clamp-2">{project.customerName}</div>
+      {/* Row 1: customer name + idle badge (no stage change for 7+ days; red from 30) */}
+      <div className="flex items-start gap-2">
+        <div className="flex-1 text-sm text-text-primary line-clamp-2">{project.customerName}</div>
+        {stale && (
+          <span
+            title={`No stage change for ${idle} days — follow up`}
+            className={`relative shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${red ? "bg-danger/15 text-danger" : "bg-warning/15 text-warning"}`}
+          >
+            {red && <span className="absolute inset-0 rounded-full bg-danger/20 animate-ping" aria-hidden />}
+            <Hourglass size={11} /> <span className="font-numeric tabular-nums">{idle}d</span>
+          </span>
+        )}
+      </div>
 
       {/* Row 2: site address */}
       <div className="mt-1 text-xs text-text-secondary truncate">{project.siteAddress}</div>

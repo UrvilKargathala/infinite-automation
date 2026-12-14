@@ -1,14 +1,14 @@
 import { create } from "zustand";
 import { toast } from "sonner";
-import type { User } from "@/types";
+import type { User, UserInput } from "@/types";
 
 interface UserStore {
   users: User[];
   loaded: boolean;
   loading: boolean;
   fetchAll: () => Promise<void>;
-  add: (u: Omit<User, "id">) => Promise<void>;
-  update: (id: number, patch: Partial<Omit<User, "id">>) => Promise<void>;
+  add: (u: UserInput) => Promise<void>;
+  update: (id: number, patch: Partial<UserInput>) => Promise<void>;
   remove: (id: number) => Promise<void>;
 }
 

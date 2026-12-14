@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { UserTable } from "@/components/users/UserTable";
 import { UserModal } from "@/components/users/UserModal";
 import { TablePageSkeleton } from "@/components/ui/TablePageSkeleton";
-import type { Role, User } from "@/types";
+import type { Role, User, UserInput } from "@/types";
 import { StatCard } from "@/components/ui/StatCard";
 
 export default function UsersPage() {
@@ -89,7 +89,7 @@ export default function UsersPage() {
     }
   }
 
-  async function handleSave(data: Omit<User, "id">) {
+  async function handleSave(data: UserInput) {
     try {
       if (editUser) {
         await update(editUser.id, data);

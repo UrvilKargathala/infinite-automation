@@ -1,10 +1,12 @@
+import { hashPassword } from "@/lib/password";
+import { isStrongPassword } from "@/lib/utils/passwordRules";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction, diffFields } from "@/lib/api/audit";
 import { DEFAULT_CURRENCY, isCurrencyCode } from "@/lib/utils/currency";
-import type { User } from "@/types";
+import type { User, UserInput } from "@/types";
 
 function toUser(row: Record<string, unknown>): User {
   return {
@@ -24,7 +26,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   const id = Number(params.id);
-  const body = (await req.json()) as Partial<Omit<User, "id">>;
+  const { password: newPassword, ...body } = (await req.json()) as Partial<UserInput>;
+  if (newPassword !== undefined && !isStrongPassword(newPassword)) {
+    return NextResponse.json({ error: "Set a password that meets every rule" }, { status: 400 });
+  }
   const existing = await sql`SELECT * FROM users WHERE id = ${id}`;
   if (existing.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const current = toUser(existing[0]);
@@ -50,6 +55,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 
   const merged = { ...current, ...body };
+  if (merged.email.trim().toLowerCase() !== current.email.trim().toLowerCase()) {
+    const dupe = await sql`SELECT 1 FROM users WHERE lower(email) = ${merged.email.trim().toLowerCase()} AND id <> ${id}`;
+    if (dupe.length) return NextResponse.json({ error: "Another user already has this email" }, { status: 409 });
+  }
   const rows = await sql`
     UPDATE users SET full_name = ${merged.fullName}, email = ${merged.email},
       role = ${merged.role}, status = ${merged.status},
@@ -59,6 +68,20 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     RETURNING *
   `;
   const updated = toUser(rows[0]);
+
+  // A new password is hashed here and never stored or logged as text. Allowed for yourself, or by whoever may edit this user (checked above).
+  if (newPassword) {
+    await sql`UPDATE users SET password_hash = ${await hashPassword(newPassword)} WHERE id = ${id}`;
+    await logAction({
+      module: "User Management",
+      action: "update",
+      entityType: "user",
+      entityId: updated.id,
+      entityName: updated.fullName,
+      summary: isSelf ? `${updated.fullName} changed their password` : `Set a new password for ${updated.fullName}`,
+      actor: me,
+    });
+  }
 
   // "Assigned to" on CRM records and tickets stores the person's name (and chat notifications match on it),
   // so a rename carries over to everything they're assigned.

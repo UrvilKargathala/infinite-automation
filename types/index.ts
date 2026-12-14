@@ -152,6 +152,9 @@ export interface User {
   currency: CurrencyCode;
 }
 
+/** What the Add/Edit user form sends: the user fields plus an optional new password (hashed by the API, never stored or returned as text). */
+export type UserInput = Omit<User, "id"> & { password?: string };
+
 export interface AppNotification {
   id: number;
   text: string;

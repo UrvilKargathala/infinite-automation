@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const id = Number(params.id);
+  if (!Number.isInteger(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   const rows = await sql`
     SELECT p.id, p.customer_id, p.customer_name, p.site_address, p.assigned, p.architect, p.quote_id, p.notes, p.stage,
            p.created_at::text, p.last_stage_change::text, p.confirmed_at::text, q.number AS quote_number

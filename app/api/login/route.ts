@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { signSession, SESSION_COOKIE } from "@/lib/session";
 import { logAction } from "@/lib/api/audit";
+import { verifyPassword } from "@/lib/password";
 import type { Role } from "@/types";
 
 export const dynamic = "force-dynamic";
 
+// Legacy shared password: only for users who have not been given their own password yet.
 const LOGIN_PASSWORD = "IA@2026";
 
 export async function POST(req: Request) {
@@ -13,15 +15,16 @@ export async function POST(req: Request) {
   if (!email || !password) {
     return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
   }
-  if (password !== LOGIN_PASSWORD) {
-    return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
-  }
-
   const rows = await sql`SELECT * FROM users WHERE lower(email) = ${email.toLowerCase().trim()}`;
-  if (rows.length === 0) {
+  const user = rows[0];
+  const ok = user
+    ? user.password_hash
+      ? await verifyPassword(password, user.password_hash as string)
+      : password === LOGIN_PASSWORD
+    : false;
+  if (!user || !ok) {
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
-  const user = rows[0];
   if (user.status !== "Active") {
     return NextResponse.json({ error: "This account is inactive. Ask a Super Admin to reactivate it." }, { status: 403 });
   }

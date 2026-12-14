@@ -7,7 +7,6 @@ import { Sidebar } from "./Sidebar";
 import { useSidebarStore } from "@/lib/store/useSidebarStore";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useProductStore } from "@/lib/store/useProductStore";
-import { useTicketStore } from "@/lib/store/useTicketStore";
 import { useProjectStore } from "@/lib/store/useProjectStore";
 import { useQuoteStore } from "@/lib/store/useQuoteStore";
 import { useUserStore } from "@/lib/store/useUserStore";
@@ -19,7 +18,6 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
 
   const { fetchMe, user: me, error: meError, loaded: meLoaded } = useAuthStore();
   const fetchProducts = useProductStore((s) => s.fetchAll);
-  const fetchTickets = useTicketStore((s) => s.fetchAll);
   const fetchProjects = useProjectStore((s) => s.fetchAll);
   const fetchQuotes = useQuoteStore((s) => s.fetchAll);
   const fetchUsers = useUserStore((s) => s.fetchAll);
@@ -30,12 +28,11 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
     if (isAuthRoute) return;
     fetchMe();
     fetchProducts();
-    fetchTickets();
     fetchProjects();
     fetchQuotes();
     fetchUsers();
     fetchCustomers();
-  }, [isAuthRoute, fetchMe, fetchProducts, fetchTickets, fetchProjects, fetchQuotes, fetchUsers, fetchCustomers]);
+  }, [isAuthRoute, fetchMe, fetchProducts, fetchProjects, fetchQuotes, fetchUsers, fetchCustomers]);
 
   if (isAuthRoute) return <>{children}</>;
 
