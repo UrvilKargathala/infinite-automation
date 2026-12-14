@@ -1,83 +1,83 @@
 "use client";
 
 import { Trophy } from "lucide-react";
+import { QuoteFollowUps } from "./QuoteFollowUps";
 import { CountUp } from "@/components/ui/CountUp";
 import { Num } from "@/components/ui/Num";
 import { calcQuoteTotal } from "@/lib/utils/quote";
 import { formatMoneyCompact, type CurrencyCode } from "@/lib/utils/currency";
 import type { Quote, QuoteStatus } from "@/types";
 
-const STATUS: { status: QuoteStatus; bar: string; dot: string }[] = [
-  { status: "Draft", bar: "bg-text-muted", dot: "bg-text-muted" },
-  { status: "Sent", bar: "bg-brand-blue", dot: "bg-brand-blue" },
-  { status: "Accepted", bar: "bg-success", dot: "bg-success" },
-  { status: "Rejected", bar: "bg-danger", dot: "bg-danger" },
+/** Money split: open (Draft + Sent) vs won vs lost. `pick` = the status filter a click applies. */
+const GROUPS: { key: string; label: string; hint: string; statuses: QuoteStatus[]; bar: string; dot: string; pick: string }[] = [
+  { key: "open", label: "Open value", hint: "Draft + Sent, still to win", statuses: ["Draft", "Sent"], bar: "bg-brand-blue", dot: "bg-brand-blue", pick: "Sent" },
+  { key: "won", label: "Won value", hint: "Accepted quotes", statuses: ["Accepted"], bar: "bg-success", dot: "bg-success", pick: "Accepted" },
+  { key: "lost", label: "Lost value", hint: "Rejected quotes", statuses: ["Rejected"], bar: "bg-danger", dot: "bg-danger", pick: "Rejected" },
 ];
 const R = 52;
 const C = 2 * Math.PI * R;
 
 /**
- * Quote page header: one bar split by status (click a part to filter the list) with each status's count and
+ * Quote page header: quote value split open / won / lost (click to filter), a follow-up list, and a win-rate ring.
  * value in the user's currency, and a win-rate ring (accepted ÷ accepted + rejected).
  */
-export function QuoteInsights({ quotes, currency, active, onPick }: {
+export function QuoteInsights({ quotes, currency, active, onPick, onOpen }: {
   quotes: Quote[];
   currency: CurrencyCode;
   active: string;
   onPick: (status: string) => void;
+  onOpen: (q: Quote) => void;
 }) {
-  const rows = STATUS.map((s) => {
-    const list = quotes.filter((q) => q.status === s.status);
-    const value = list.filter((q) => (q.currency ?? "INR") === currency).reduce((sum, q) => sum + calcQuoteTotal(q).grandTotal, 0);
-    return { ...s, count: list.length, value };
+  const mine = quotes.filter((q) => (q.currency ?? "INR") === currency);
+  const totalOf = (q: Quote) => calcQuoteTotal(q).grandTotal;
+  const groups = GROUPS.map((g) => {
+    const list = mine.filter((q) => g.statuses.includes(q.status));
+    return { ...g, count: list.length, value: list.reduce((s, q) => s + totalOf(q), 0) };
   });
-  const total = quotes.length;
-  const won = rows[2].count;
-  const lost = rows[3].count;
-  const decided = won + lost;
+  const allValue = groups.reduce((s, g) => s + g.value, 0);
+  const others = quotes.length - mine.length;
+  const won = quotes.filter((q) => q.status === "Accepted").length;
+  const decided = won + quotes.filter((q) => q.status === "Rejected").length;
   const rate = decided ? (won / decided) * 100 : 0;
+  const avg = mine.length ? mine.reduce((s, q) => s + totalOf(q), 0) / mine.length : 0;
+  const money = (n: number) => formatMoneyCompact(n, currency);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-4 mt-4">
       <div className="glass rounded-3xl p-4 sm:p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg text-text-primary">Quotes by status</h2>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg text-text-primary">Where the money is</h2>
+            <p className="text-xs text-text-muted mt-0.5">
+              Quote value in {currency}{others > 0 && <> · {others} quote{others > 1 ? "s" : ""} in other currencies not added</>}
+            </p>
+          </div>
           {active && <button onClick={() => onPick("")} className="text-xs text-brand-blue hover:underline">Clear filter</button>}
         </div>
-        <div className="flex h-10 gap-1 mt-4">
-          {total === 0 ? (
-            <div className="flex-1 rounded-full hatch" />
-          ) : (
-            rows.filter((r) => r.count > 0).map((r, i) => {
-              const pct = (r.count / total) * 100;
-              return (
-                <button
-                  key={r.status}
-                  onClick={() => onPick(active === r.status ? "" : r.status)}
-                  title={`Show ${r.status} quotes`}
-                  className={`grow-x rounded-full text-xs text-white min-w-[32px] transition-opacity ${r.bar} ${active && active !== r.status ? "opacity-30" : "hover:opacity-90"}`}
-                  style={{ width: `${pct}%`, animationDelay: `${i * 80}ms` }}
-                >
-                  {pct >= 8 && `${Math.round(pct)}%`}
-                </button>
-              );
-            })
-          )}
+
+        <div className="flex h-3 gap-1 mt-4 rounded-full overflow-hidden">
+          {allValue === 0 ? <div className="flex-1 rounded-full hatch" /> : groups.filter((g) => g.value > 0).map((g, i) => (
+            <div key={g.key} className={`grow-x rounded-full ${g.bar}`} style={{ width: `${(g.value / allValue) * 100}%`, animationDelay: `${i * 80}ms` }} />
+          ))}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
-          {rows.map((r, i) => (
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+          {groups.map((g, i) => (
             <button
-              key={r.status}
-              onClick={() => onPick(active === r.status ? "" : r.status)}
-              className={`rise-in text-left rounded-2xl p-3 border transition-colors ${active === r.status ? "border-brand-blue bg-white/80" : "border-transparent bg-white/40 hover:bg-white/70"}`}
+              key={g.key}
+              onClick={() => onPick(active === g.pick ? "" : g.pick)}
+              title={`Filter list: ${g.pick}`}
+              className={`rise-in text-left rounded-2xl p-3 border transition-colors ${active === g.pick ? "border-brand-blue bg-white/80" : "border-transparent bg-white/40 hover:bg-white/70"}`}
               style={{ animationDelay: `${i * 70}ms` }}
             >
-              <span className="flex items-center gap-1.5 text-xs text-text-secondary"><span className={`w-2 h-2 rounded-full ${r.dot}`} />{r.status}</span>
-              <Num className="block text-2xl text-text-primary mt-1"><CountUp value={r.count} /></Num>
-              <span className="text-xs text-text-muted"><CountUp value={r.value} format={(n) => formatMoneyCompact(n, currency)} /></span>
+              <span className="flex items-center gap-1.5 text-xs text-text-secondary"><span className={`w-2 h-2 rounded-full ${g.dot}`} />{g.label}</span>
+              <Num className="block text-2xl text-text-primary mt-1"><CountUp value={g.value} format={money} /></Num>
+              <span className="text-[11px] text-text-muted">{g.hint} · <Num>{g.count}</Num></span>
             </button>
           ))}
         </div>
+
+        <QuoteFollowUps quotes={quotes} onOpen={onOpen} onPick={onPick} />
       </div>
 
       <div className="glass rounded-3xl p-4 sm:p-6 flex flex-col items-center">
@@ -100,6 +100,10 @@ export function QuoteInsights({ quotes, currency, active, onPick }: {
         <p className="text-xs text-text-secondary text-center mt-3">
           {decided ? <><Num>{won}</Num> accepted of <Num>{decided}</Num> decided</> : "No quote accepted or rejected yet"}
         </p>
+        <div className="w-full mt-auto pt-4 border-t border-border/60 flex items-center justify-between text-xs">
+          <span className="text-text-secondary">Average quote</span>
+          <Num className="text-text-primary">{avg ? money(avg) : "—"}</Num>
+        </div>
       </div>
     </div>
   );
