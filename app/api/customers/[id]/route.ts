@@ -84,6 +84,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   const me = await getCurrentAppUser();
+  if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number(params.id);
   const existing = await sql`SELECT * FROM customers WHERE id = ${id}`;
   if (existing.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -91,7 +92,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
 
   await sql`DELETE FROM customers WHERE id = ${id}`;
 
-  if (me) {
+  {
     await logAction({
       module: "CRM",
       action: "delete",

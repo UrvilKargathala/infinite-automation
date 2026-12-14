@@ -1,5 +1,6 @@
 "use client";
 
+import { StockLoadError } from "@/components/procurement/StockLoadError";
 import { Button } from "@/components/ui/Button";
 import { exportSheet } from "@/lib/utils/tableExport";
 import { useMemo, useState } from "react";
@@ -26,7 +27,7 @@ export function StockTable() {
   const products = useProductStore((s) => s.products);
   const role = useAuthStore((s) => s.user?.role ?? "Purchase");
   const canAdjust = can(role, "editStock");
-  const { byProduct, isLoading, isError } = useStock();
+  const { byProduct, isLoading, isError, retry } = useStock();
   const [search, setSearch] = useState("");
   const [brand, setBrand] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
@@ -62,7 +63,7 @@ export function StockTable() {
     );
   }
 
-  if (isError) return <div className="text-center text-danger text-sm py-16">Couldn&apos;t load stock levels</div>;
+  if (isError) return <StockLoadError onRetry={retry} />;
 
   // Dialogs sit outside the card: backdrop-blur makes the card the containing block for position:fixed.
   return (

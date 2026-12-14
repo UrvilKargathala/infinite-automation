@@ -97,6 +97,12 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   if (!can(me.role, "deleteQuote")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const id = Number(params.id);
+  if (!Number.isInteger(id)) return NextResponse.json({ error: "Invalid quote id" }, { status: 400 });
+  // A confirmed CRM deal holds stock against this quote; deleting it would orphan the reservation and the order slip.
+  const locked = await sql`SELECT customer_name FROM projects WHERE quote_id = ${id} AND confirmed_at IS NOT NULL LIMIT 1`;
+  if (locked.length) {
+    return NextResponse.json({ error: `This quote is confirmed on the CRM record "${locked[0].customer_name}". Cancel that record first.` }, { status: 409 });
+  }
   const existing = await sql`SELECT id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency FROM quotes WHERE id = ${id}`;
   const [toDelete] = existing.length > 0 ? await assembleQuotes(existing) : [null];
   await sql`DELETE FROM quotes WHERE id = ${id}`;

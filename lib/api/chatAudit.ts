@@ -18,7 +18,8 @@ export async function auditChat(opts: {
   kind: Kind;
   recordId: number;
   messageId: number;
-  action: "create" | "update" | "delete";
+  /** "star" / "unstar" are logged as updates with their own wording. */
+  action: "create" | "update" | "delete" | "star" | "unstar";
   actor: { id: number; fullName: string; role: Role };
   text?: string;
   attachments?: Attachment[];
@@ -28,10 +29,10 @@ export async function auditChat(opts: {
     const [row] = await sql.query(k.label, [opts.recordId]);
     const label = (row?.label as string) ?? `#${opts.recordId}`;
     const files = opts.attachments ?? [];
-    const verb = opts.action === "create" ? "Sent a message" : opts.action === "update" ? "Edited a message" : "Deleted a message";
+    const verb = { create: "Sent a message", update: "Edited a message", delete: "Deleted a message", star: "Starred a message", unstar: "Unstarred a message" }[opts.action];
     await logAction({
       module: k.module,
-      action: opts.action,
+      action: opts.action === "star" || opts.action === "unstar" ? "update" : opts.action,
       entityType: "message",
       entityId: opts.messageId,
       entityName: label,

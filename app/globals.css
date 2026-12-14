@@ -199,3 +199,17 @@ body {
 .scroll-hover::-webkit-scrollbar-thumb:hover {
   background-color: #94A3B8;
 }
+
+/* Dashboard motion: bars grow in, flow lines run, gauge sweeps. All off with reduced motion. */
+.grow-x { transform-origin: left; animation: growX 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes growX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.rise-in { animation: riseIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.flow-run { stroke-dasharray: 4 8; animation: flowRun 1.4s linear infinite; }
+@keyframes flowRun { to { stroke-dashoffset: -24; } }
+.draw-in { animation: drawIn 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes drawIn { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+.hatch { background-image: repeating-linear-gradient(135deg, rgba(15, 23, 42, 0.07) 0 6px, transparent 6px 12px); }
+@media (prefers-reduced-motion: reduce) {
+  .grow-x, .rise-in, .flow-run, .draw-in { animation: none; }
+}

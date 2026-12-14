@@ -1,5 +1,6 @@
 "use client";
 
+import { StockLoadError } from "@/components/procurement/StockLoadError";
 import { exportSheet } from "@/lib/utils/tableExport";
 import { useMemo, useState } from "react";
 import { Download, FilePlus2, Search } from "lucide-react";
@@ -23,7 +24,7 @@ const control = "glass-control border border-border rounded-lg py-2.5 px-3 text-
 /** Every product where available < min buffer, in one table, with the suggested order and its breakdown. */
 export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => void }) {
   const products = useProductStore((s) => s.products);
-  const { byProduct, isLoading, isError } = useStock();
+  const { byProduct, isLoading, isError, retry } = useStock();
   const { data: pos = [] } = usePurchaseOrders();
   const [search, setSearch] = useState("");
   const [brandFilter, setBrandFilter] = useState("");
@@ -76,7 +77,7 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
     setModalLines(allRows.filter((r) => r.product.id in selected).map((r) => ({ product: r.product, qty: Number(selected[r.product.id]) || 1 })));
   }
 
-  if (isError) return <div className="text-center text-danger text-sm py-16">Couldn&apos;t load stock levels</div>;
+  if (isError) return <StockLoadError onRetry={retry} />;
 
   return (
     <div className="space-y-3">

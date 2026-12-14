@@ -53,6 +53,7 @@ export function KanbanBoard({
   const byStage = stageFilter ? allColumns.filter((c) => c.name === stageFilter) : allColumns;
   const base = byStage.length > 0 ? byStage : allColumns;
   const columns = hideEmpty ? base.filter((c) => projects.some((p) => p.stage === c.name)) : base;
+  const maxCount = Math.max(1, ...columns.map((c) => projects.filter((p) => p.stage === c.name).length));
   const filtering = hideEmpty || Boolean(stageFilter);
 
   function handleDragEnd(event: DragEndEvent) {
@@ -89,6 +90,7 @@ export function KanbanBoard({
             color={c.color}
             custom={c.custom}
             projects={projects.filter((p) => p.stage === c.name)}
+            maxCount={maxCount}
             onAddProject={onAddProject}
             onEditProject={onEditProject}
             onRenameStage={onRenameStage}

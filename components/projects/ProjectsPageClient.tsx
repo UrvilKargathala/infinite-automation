@@ -3,7 +3,8 @@
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, Plus, Download, SlidersHorizontal, UserPlus } from "lucide-react";
+import { Search, Plus, Download, SlidersHorizontal, UserPlus, Hourglass } from "lucide-react";
+import { needsFollowUp } from "@/lib/utils/dashboardMetrics";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useProjectStore } from "@/lib/store/useProjectStore";
@@ -38,6 +39,7 @@ export function ProjectsPageClient() {
   const [showCancelled, setShowCancelled] = useState(false);
 
   const [search, setSearch] = useState("");
+  const [staleOnly, setStaleOnly] = useState(false);
   const [stageFilter, setStageFilter] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -71,6 +73,7 @@ export function ProjectsPageClient() {
     if (!showCancelled && stageFilter !== CANCELLED) list = list.filter((p) => p.stage !== CANCELLED);
     if (assigneeFilter) list = list.filter((p) => p.assigned === assigneeFilter);
     if (stageFilter) list = list.filter((p) => p.stage === stageFilter);
+    if (staleOnly) list = list.filter((p) => needsFollowUp(p, stages));
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter(
@@ -78,7 +81,8 @@ export function ProjectsPageClient() {
       );
     }
     return list;
-  }, [projects, showCancelled, assigneeFilter, stageFilter, search]);
+  }, [projects, showCancelled, assigneeFilter, stageFilter, search, staleOnly, stages]);
+  const staleCount = useMemo(() => projects.filter((p) => needsFollowUp(p, stages)).length, [projects, stages]);
 
   async function deleteStage(stage: PipelineStage) {
     if (!(await confirmDialog({ title: `Delete the "${stage.name}" stage?`, message: "This can't be undone.", confirmLabel: "Delete", tone: "danger" }))) return;
@@ -232,6 +236,13 @@ export function ProjectsPageClient() {
             />
             Show cancelled
           </label>
+          <button
+            onClick={() => setStaleOnly((v) => !v)}
+            aria-pressed={staleOnly}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm border transition-colors ${staleOnly ? "bg-warning text-white border-warning" : "bg-warning/10 text-warning border-warning/30 hover:bg-warning/20"}`}
+          >
+            <Hourglass size={14} /> Needs follow-up <Num>{staleCount}</Num>
+          </button>
         </div>
 
         {/* Columns */}
@@ -239,7 +250,7 @@ export function ProjectsPageClient() {
           projects={filtered}
           stages={stages}
           stageFilter={stageFilter}
-          hideEmpty={Boolean(assigneeFilter) || search.trim() !== ""}
+          hideEmpty={Boolean(assigneeFilter) || search.trim() !== "" || staleOnly}
           showCancelled={showCancelled || stageFilter === CANCELLED}
           onMoveStage={moveStage}
           onAddProject={openAdd}

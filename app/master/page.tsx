@@ -20,6 +20,8 @@ import * as XLSX from "xlsx";
 import { Select } from "@/components/ui/Select";
 import { MasterTabs } from "@/components/master/MasterTabs";
 import { StatCard } from "@/components/ui/StatCard";
+import { CountUp } from "@/components/ui/CountUp";
+import { PriceCoverageCard } from "@/components/master/PriceCoverageCard";
 
 function normalizeBrand(raw: string): string {
   let v = raw.trim();
@@ -54,6 +56,7 @@ export default function MasterPage() {
   const [brandFilter, setBrandFilter] = useState("");
   const [catFilter, setCatFilter] = useState("");
   const currency = useCurrency();
+  const tableRef = useRef<HTMLDivElement>(null);
   const [priceFilter, setPriceFilter] = useState<"" | "set" | "missing">("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
@@ -214,12 +217,23 @@ export default function MasterPage() {
       {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6 sm:mt-8">
         {stats.map((s) => (
-          <StatCard key={s.label} label={s.label} value={s.value} icon={s.icon} valueClass={s.valueClass} />
+          <StatCard key={s.label} label={s.label} value={<CountUp value={s.value} />} icon={s.icon} valueClass={s.valueClass} />
         ))}
       </div>
 
+      <PriceCoverageCard
+        products={products}
+        currency={currency}
+        onShowMissing={(brand) => {
+          setPriceFilter("missing");
+          setBrandFilter(brand ?? "");
+          setCatFilter("");
+          tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      />
+
       {/* Table card */}
-      <div className="glass rounded-3xl overflow-hidden mt-6">
+      <div ref={tableRef} className="glass rounded-3xl overflow-hidden mt-6 scroll-mt-4">
         {/* Toolbar */}
         <div className="p-3 sm:p-4 border-b border-border flex items-center gap-3 flex-wrap">
           {/* Filters grow to fill their row; the buttons are a separate group so a wrap never strands them mid-gap. */}

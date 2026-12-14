@@ -101,15 +101,23 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   const me = await getCurrentAppUser();
+  if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number(params.id);
+  if (!Number.isInteger(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   const existing = await sql`
-    SELECT id, customer_name, site_address, assigned, architect, quote_id, notes, stage,
+    SELECT id, customer_id, customer_name, site_address, assigned, architect, quote_id, notes, stage,
            created_at::text, last_stage_change::text, confirmed_at::text
     FROM projects WHERE id = ${id}
   `;
+  if (existing.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // A confirmed deal has stock reserved (or shipped) against it. Deleting would silently free that stock with no
+  // movement on record, so it must be cancelled first, which releases unshipped reservations properly.
+  if (existing[0].confirmed_at && existing[0].stage !== "Cancelled") {
+    return NextResponse.json({ error: "This record is confirmed and has stock reserved. Cancel it first, then delete." }, { status: 409 });
+  }
   await sql`DELETE FROM projects WHERE id = ${id}`;
 
-  if (me && existing.length > 0) {
+  {
     const deleted = toProject(existing[0]);
     await logAction({
       module: "Projects",

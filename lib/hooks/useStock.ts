@@ -15,10 +15,10 @@ async function fetchStock(): Promise<StockRow[]> {
 
 /** Live stock per product, already run through stockStatus(). Shared by Master and Procurement. */
 export function useStock() {
-  const { data, isLoading, isError } = useQuery({ queryKey: STOCK_QUERY_KEY, queryFn: fetchStock });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: STOCK_QUERY_KEY, queryFn: fetchStock });
   const byProduct = useMemo(
     () => new Map<number, StockStatus>((data ?? []).map((r) => [r.productId, stockStatus(r)])),
     [data],
   );
-  return { byProduct, isLoading, isError };
+  return { byProduct, isLoading, isError, retry: () => { void refetch(); } };
 }

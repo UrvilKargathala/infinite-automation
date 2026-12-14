@@ -29,10 +29,13 @@ const ACTIONS: AuditAction[] = [
 ];
 const ENTITY_LINKS: Record<string, string> = {
   product: "/master",
-  ticket: "/tickets",
   quote: "/quote",
   user: "/users",
   project: "/crm",
+  complaint: "/complaints",
+  customer: "/customers",
+  kit: "/master/kits",
+  architect: "/customers/architects",
 };
 
 interface Filters {

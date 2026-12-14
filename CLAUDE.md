@@ -62,6 +62,10 @@ Do NOT introduce: Material UI, Chakra, Ant Design, Redux, styled-components, emo
 - Birthday is stored as `YYYY-MM-DD`, or `--MM-DD` when the year is unknown.
 - **Architects** (Customers → Architects tab, `/customers/architects`, `architects` table, `/api/architects`, `useArchitects()`): name (unique, case-insensitive), firm, mobile, email, city, notes. Customers and CRM records still store the architect as a **name** (`customers.architect`, `projects.architect`); the picker lists the directory plus older typed names, and any new name saved on a customer or CRM record is added to the directory and audited (`ensureArchitect()` in `lib/architectsDb.ts`); the customer and project stores then call `refreshArchitects()` so the Architects tab is current. Renaming an architect renames it on those records; deleting one leaves the name on them as text. Audited under CRM, entity `architect`. Migration: `db/migrate-architects.mjs`.
 
+### User passwords
+- Each user has their own password: `users.password_hash` (scrypt, `lib/password.ts`, server-only). Add user requires one (rules + generator in `lib/utils/passwordRules.ts`, form in `components/users/PasswordFields.tsx`); Edit user has an optional "Set a new password". The API hashes it and never returns or logs it; setting one is audited without the value.
+- Login checks the user's own password; a user with no password yet still signs in with the legacy shared password in `app/api/login/route.ts` until one is set. Migration: `db/migrate-user-passwords.mjs`.
+
 ### Dates
 - Store as `YYYY-MM-DD` strings.
 - Display as-is in tables for now. In forms and filters use `<DatePicker>` (`components/ui/DatePicker.tsx`) — never a native `<input type="date">`; it reads and writes the same `YYYY-MM-DD` string.

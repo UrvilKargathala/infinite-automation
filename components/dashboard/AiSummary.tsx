@@ -1,4 +1,13 @@
-import { Sparkles } from "lucide-react";
+"use client";
+
+import { useEffect } from "react";
+import { useProjectStore } from "@/lib/store/useProjectStore";
+import { useQuoteStore } from "@/lib/store/useQuoteStore";
+import { useProductStore } from "@/lib/store/useProductStore";
+import { useComplaints } from "@/lib/hooks/useComplaints";
+import { usePipelineStages } from "@/lib/hooks/usePipelineStages";
+import { useCurrency } from "@/lib/hooks/useCurrency";
+import { Sparkles, X } from "lucide-react";
 import { inMonth, daysUntil } from "@/lib/utils/dashboardMetrics";
 import { priceIn, type CurrencyCode } from "@/lib/utils/currency";
 import { CANCELLED, stagePhase } from "@/lib/utils/pipeline";
@@ -19,15 +28,15 @@ const plural = (n: number, word: string, tone?: Tone) => (
   <><N tone={tone}>{n}</N> {word}{n === 1 ? "" : "s"}</>
 );
 
-/** Plain-language snapshot of CRM, complaints, quotes and catalogue gaps. */
-export function AiSummary({ projects, stages, complaints, quotes, products, currency }: {
+/** Plain-language snapshot of CRM, complaints, quotes and catalogue gaps, one sentence per topic. */
+function buildSentences({ projects, stages, complaints, quotes, products, currency }: {
   projects: Project[];
   stages: PipelineStage[];
   complaints: Complaint[];
   quotes: Quote[];
   products: Product[];
   currency: CurrencyCode;
-}) {
+}): React.ReactNode[] {
   const now = new Date();
   const m = now.getMonth();
   const y = now.getFullYear();
@@ -76,19 +85,45 @@ export function AiSummary({ projects, stages, complaints, quotes, products, curr
   const missing = products.filter((p) => priceIn(p, currency) == null).length;
   if (missing > 0) sentences.push(<>{plural(missing, "product", "warn")} in Master File still <span className="text-warning">missing {article(currency)} {currency} price</span>.</>);
 
+  return sentences;
+}
+
+/** Header "Insights" panel: the business snapshot, opened from the sparkle button beside Search. */
+export function InsightsPanel({ onClose }: { onClose: () => void }) {
+  const projects = useProjectStore((st) => st.projects);
+  const quotes = useQuoteStore((st) => st.quotes);
+  const products = useProductStore((st) => st.products);
+  const { complaints } = useComplaints();
+  const { stages } = usePipelineStages();
+  const currency = useCurrency();
+  const sentences = buildSentences({ projects, stages, complaints, quotes, products, currency });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
-    <div className="glass lift relative isolate overflow-hidden rounded-3xl p-4 sm:p-6 mb-6">
-      {/* Slightly stronger brand tint — enough to read as the headline without clashing with the KPI hover fill. */}
-      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-blue/10 to-brand-green/10" />
-      <div className="flex items-center gap-2 mb-3">
-        <div className="w-8 h-8 rounded-full bg-brand-gradient grid place-items-center shrink-0">
-          <Sparkles size={15} className="text-white" />
+    <>
+      <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden />
+      <div className="rise-in absolute right-0 mt-2 w-[min(92vw,460px)] glass-pop rounded-3xl p-5 z-50">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="flex items-center gap-2 text-lg text-text-primary">
+            <span className="w-7 h-7 rounded-full bg-brand-gradient grid place-items-center"><Sparkles size={14} className="text-white" /></span>
+            Business insights
+          </h2>
+          <button onClick={onClose} aria-label="Close insights" className="w-7 h-7 rounded-full grid place-items-center text-text-muted hover:text-text-primary hover:bg-white/70"><X size={15} /></button>
         </div>
-        <h2 className="text-lg text-text-primary">Weekly summary</h2>
+        <ul className="space-y-2.5">
+          {sentences.map((s, i) => (
+            <li key={i} className="rise-in flex gap-2.5 text-sm text-text-secondary leading-relaxed" style={{ animationDelay: `${i * 60}ms` }}>
+              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-brand-blue shrink-0" />
+              <span>{s}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <p className="text-sm text-text-secondary leading-relaxed">
-        {sentences.map((s, i) => <span key={i}>{i > 0 && " "}{s}</span>)}
-      </p>
-    </div>
+    </>
   );
 }

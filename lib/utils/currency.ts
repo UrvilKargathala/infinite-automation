@@ -64,3 +64,8 @@ export function getTaxConfig(currency: CurrencyCode) {
   const cfg = CURRENCIES[currency];
   return { label: cfg.taxLabel, rate: cfg.taxRate };
 }
+
+/** Symbol + compact amount for big dashboard figures, e.g. ₹4.1Cr, A$185k, ₹950. */
+export function formatMoneyCompact(v: number, code: CurrencyCode): string {
+  return `${CURRENCIES[code].symbol}${formatCompact(Math.round(v), code)}`;
+}
