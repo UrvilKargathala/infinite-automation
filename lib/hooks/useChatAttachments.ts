@@ -43,6 +43,8 @@ export function useChatAttachments(scope: string | null) {
 
   const remove = useCallback((index: number) => setPending((p) => p.filter((_, i) => i !== index)), []);
   const clear = useCallback(() => setPending([]), []);
+  /** Puts attachments back after a failed send. */
+  const restore = useCallback((list: Attachment[]) => setPending((p) => [...list, ...p]), []);
 
-  return { pending, uploading, busy: uploading.length > 0, addFiles, remove, clear };
+  return { pending, uploading, busy: uploading.length > 0, addFiles, remove, clear, restore };
 }

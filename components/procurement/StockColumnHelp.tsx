@@ -8,34 +8,34 @@ import { useAnchoredPopover } from "@/components/ui/useAnchoredPopover";
 /** Plain-language meaning of each Stock column — shown from the (i) next to its heading. */
 export const STOCK_COLUMN_HELP = {
   physical: {
-    title: "In stock",
+    title: "In warehouse",
     body: "How many you physically have right now. It goes up when you receive a delivery and down when an order ships. Fix it with Adjust stock.",
     example: "You counted 5 in hand = 5.",
   },
   reserved: {
-    title: "Promised",
+    title: "Reserved for orders",
     body: "Units already promised to customers: their deals are confirmed but not shipped yet. Draft and Sent quotes do not count.",
     example: "10 = confirmed deals are waiting for 10.",
   },
   free: {
-    title: "Free to sell",
-    body: "In stock minus promised. Red means you have promised more than you have, so you are short by that amount.",
-    example: "In stock 5, promised 10 = −5 (short by 5).",
+    title: "Available",
+    body: "In warehouse minus reserved for orders — what you can still sell. Red means you have promised more than you have, so you are short by that amount.",
+    example: "In warehouse 5, reserved 10 = −5 (short by 5).",
   },
   incoming: {
-    title: "On order",
+    title: "Coming from vendor",
     body: "Units still to arrive from vendor orders you have issued. A draft order does not count until it is issued.",
     example: "0 = nothing ordered yet.",
   },
   buffer: {
-    title: "Keep at least",
-    body: "The lowest Free to sell you want to hold. Below it, the product is flagged Low stock and joins the Reorder queue.",
-    example: "Change it with Adjust stock.",
+    title: "Minimum level",
+    body: "The lowest Available you want to hold. Below it, the product is marked Running low and joins the Reorder queue. With no minimum set, it is never suggested for reorder.",
+    example: "Set it with Adjust stock.",
   },
   status: {
     title: "Status",
-    body: "Low stock means Free to sell is below Keep at least. OK means you are at or above it.",
-    example: "Low stock products appear in the Reorder queue.",
+    body: "Out of stock: nothing available. Running low: under the minimum level. No minimum set: has stock but will never be reordered automatically. OK: at or above the minimum.",
+    example: "Out of stock and Running low products with a minimum level appear in the Reorder queue.",
   },
 } as const;
 

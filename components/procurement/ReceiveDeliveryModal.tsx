@@ -62,7 +62,7 @@ export function ReceiveDeliveryModal({ po, products, onClose }: { po: VendorPO; 
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSave} disabled={saving || !valid || units === 0}>{saving ? "Saving…" : <>Receive <Num className="mx-0.5">{units}</Num> unit(s)</>}</Button>
+          <Button onClick={handleSave} disabled={saving || !valid || units === 0}>{saving ? "Saving…" : <span>Receive <Num>{units}</Num> unit(s)</span>}</Button>
         </>
       }
     >

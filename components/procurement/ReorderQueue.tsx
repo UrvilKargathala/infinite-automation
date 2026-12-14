@@ -46,6 +46,8 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
     return rows.sort((a, b) => a.product.brand.localeCompare(b.product.brand) || b.s.suggested - a.s.suggested);
   }, [products, byProduct, pos]);
 
+  // Why the queue might be empty: products with no minimum level are never suggested.
+  const noMinimum = products.filter((p) => (byProduct.get(p.id)?.minBuffer ?? 0) <= 0).length;
   const brands = [...new Set(allRows.map((r) => r.product.brand))];
   const q = search.trim().toLowerCase();
   const rows = allRows
@@ -65,9 +67,9 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
   function handleExport() {
     exportSheet(
       rows.map(({ product, s }) => ({
-        Product: product.name, SKU: product.sku, Brand: product.brand, "Free to sell": s.available, "In stock": s.physical,
-        "Keep at least": s.minBuffer, Owed: s.shortage, Refill: s.bufferGap, "For open quotes": Math.round(s.pipelineShare * 10) / 10,
-        "On order": s.incoming, "Suggested order": s.suggested,
+        Product: product.name, SKU: product.sku, Brand: product.brand, Available: s.available, "In warehouse": s.physical,
+        "Minimum level": s.minBuffer, "Short for orders": s.shortage, "To minimum": s.bufferGap, "For open quotes": Math.round(s.pipelineShare * 10) / 10,
+        "Coming from vendor": s.incoming, "Suggested order": s.suggested,
       })),
       "Reorder queue", "infinite_reorder_queue_export.xlsx", "low-stock products",
     );
@@ -82,8 +84,9 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
   return (
     <div className="space-y-3">
       <p className="text-sm text-text-secondary">
-        Suggested order = shortage + buffer gap + <Num>{PIPELINE_FACTOR * 100}</Num>% of open-quote demand − already incoming, rounded up.
-        Tick products of one brand to draft a PO.
+        These products are below their minimum level. The suggested order covers confirmed orders you can&apos;t fill yet,
+        tops you back up to the minimum, and allows for <Num>{PIPELINE_FACTOR * 100}</Num>% of the units on open quotes, minus what&apos;s already coming from the vendor.
+        Tick products of one brand, then <span className="text-text-primary">Draft PO</span>.
       </p>
 
       <div className="glass rounded-3xl overflow-hidden">
@@ -96,11 +99,11 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
             <option value="">All brands</option>
             {brands.map((b) => <option key={b} value={b}>{b}</option>)}
           </Select>
-          <span className="text-sm text-text-muted"><Num>{allRows.length}</Num> low</span>
+          <span className="text-sm text-text-muted"><Num>{allRows.length}</Num> to reorder</span>
           <div className="ml-auto flex items-center gap-2">
             <Button variant="secondary" icon={Download} onClick={handleExport}>Export</Button>
             <Button icon={FilePlus2} disabled={picked === 0} onClick={openDraft}>
-              {picked > 0 ? <>Draft PO · {selBrand} (<Num>{picked}</Num>)</> : "Draft PO"}
+              {picked > 0 ? <span>Draft PO · {selBrand} (<Num>{picked}</Num>)</span> : "Draft PO"}
             </Button>
           </div>
         </div>
@@ -112,13 +115,13 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
                 <th className={`${th} w-10`} />
                 <th className={th}>Product</th>
                 <th className={th}>Brand</th>
-                <th className={th} title="Free to sell (in stock minus promised) / what you have in stock">Free / Stock</th>
-                <th className={th} title="Keep at least: the lowest Free to sell you want to hold">Keep</th>
-                <th className={th} title="Owed to customers: units confirmed deals need that you do not have">Owed</th>
-                <th className={th} title="Units needed to get Free to sell back up to Keep">Refill</th>
-                <th className={th} title={`Quotes: ${PIPELINE_FACTOR * 100}% of units on Draft/Sent quotes`}>Quotes</th>
-                <th className={th} title="Already on issued vendor orders">On order</th>
-                <th className={th} title="Owed + Refill + Quotes − On order">Suggest</th>
+                <th className={th} title="Available (in warehouse minus reserved for orders) / in warehouse">Available / In warehouse</th>
+                <th className={th} title="Minimum level: the lowest Available you want to hold">Minimum</th>
+                <th className={th} title="Short for orders: units confirmed deals need that you do not have">Short</th>
+                <th className={th} title="Units needed to get Available back up to the minimum level">To minimum</th>
+                <th className={th} title={`For quotes: ${PIPELINE_FACTOR * 100}% of units on Draft/Sent quotes`}>For quotes</th>
+                <th className={th} title="Already coming on issued vendor orders">Coming</th>
+                <th className={th} title="Short + To minimum + For quotes − Coming, rounded up">Suggested</th>
                 <th className={th} title="How many you will order. Starts at the suggested number; you can change it.">Order</th>
               </tr>
             </thead>
@@ -128,7 +131,10 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
               ) : rows.length === 0 ? (
                 <tr><td colSpan={11} className="text-center py-12">
                   <div className="text-text-primary">Nothing to reorder</div>
-                  <div className="text-sm text-text-muted mt-1">Every product is at or above its min buffer. Set min buffers in the Stock tab.</div>
+                  <div className="text-sm text-text-muted mt-1">
+                    Every product with a minimum level has enough stock.
+                    {noMinimum > 0 && <> <Num>{noMinimum}</Num> product{noMinimum === 1 ? " has" : "s have"} no minimum level, so {noMinimum === 1 ? "it is" : "they are"} never suggested — set one with Adjust stock in the Stock tab.</>}
+                  </div>
                 </td></tr>
               ) : rows.map((row) => {
                 const { product, s } = row;
@@ -159,7 +165,14 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
                       {s.quoted > 0 && <div className="text-xs text-text-muted">of <Num>{s.quoted}</Num> quoted</div>}
                     </td>
                     <td className={td}><Num className={s.incoming > 0 ? "text-brand-blue" : "text-text-muted"}>{s.incoming > 0 ? `−${s.incoming}` : 0}</Num></td>
-                    <td className={td}><Num className="text-text-primary">{s.suggested}</Num></td>
+                    <td className={td}>
+                      <span
+                        className="inline-flex cursor-help border-b border-dotted border-text-muted"
+                        title={`${s.shortage} short for orders + ${s.bufferGap} to reach the minimum + ${+s.pipelineShare.toFixed(1)} for open quotes − ${s.incoming} already coming = ${s.suggested} (rounded up)`}
+                      >
+                        <Num className="text-text-primary">{s.suggested}</Num>
+                      </span>
+                    </td>
                     <td className={td}>
                       {isSel ? (
                         <input type="number" min={1} step={1} value={selected[product.id]}

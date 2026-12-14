@@ -113,12 +113,12 @@ export function ComplaintsPageClient() {
 
       <div className="glass rounded-3xl overflow-hidden mt-6">
         <div className="p-3 sm:p-4 border-b border-border flex items-center gap-3 flex-wrap">
-          <div className="inline-flex gap-1 p-1 rounded-full bg-white/50 border border-white/70">
+          <div className="seg">
             {FILTERS.map((f) => (
               <button
                 key={f.key}
                 onClick={() => setStatus(f.key)}
-                className={`px-3.5 py-1.5 rounded-full text-sm transition-colors ${status === f.key ? "bg-white shadow-card text-text-primary" : "text-text-secondary hover:text-text-primary"}`}
+                className={`seg-item px-3.5 py-1.5 text-sm ${status === f.key ? "is-active" : ""}`}
               >
                 {f.label}
                 {f.key === "Pending" && pending > 0 && <span className="ml-1.5 text-xs text-warning font-numeric">{pending}</span>}

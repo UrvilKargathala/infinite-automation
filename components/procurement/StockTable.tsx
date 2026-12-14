@@ -13,25 +13,43 @@ import { useStock } from "@/lib/hooks/useStock";
 import { can } from "@/lib/utils/permissions";
 import { StockAdjustModal } from "./StockAdjustModal";
 import { StockColumnHeading } from "./StockColumnHelp";
+import { MinLevelCell } from "./MinLevelCell";
 import type { Product } from "@/types";
+import { stockLevel, STOCK_LEVEL_LABEL, type StockLevel } from "@/lib/utils/inventory";
 import { SkeletonTableRows } from "@/components/ui/Skeleton";
 import { Select } from "@/components/ui/Select";
 
 const PAGE_SIZE = 15;
 const th = "px-4 py-3 text-xs uppercase tracking-wider text-text-muted font-normal text-left whitespace-nowrap";
 const td = "px-4 py-3 text-sm";
+/** Stock filters — also set by the summary cards above the table. */
+export type StockView = "all" | "attention" | "out" | "low" | "incoming" | "unset";
+const VIEW_LABEL: Record<StockView, string> = {
+  all: "All products", attention: "Needs attention", out: "Out of stock", low: "Running low",
+  incoming: "Coming from vendor", unset: "No minimum set",
+};
+const LEVEL_RANK: Record<StockLevel, number> = { out: 0, low: 1, unset: 2, ok: 3 };
+const LEVEL_BADGE: Record<StockLevel, string> = {
+  out: "bg-danger/10 text-danger", low: "bg-warning/15 text-warning", unset: "bg-[#F3F4F6] text-text-secondary", ok: "bg-success/10 text-success",
+};
+
 const control = "glass-control border border-border rounded-lg py-2.5 px-3 text-sm text-text-primary focus:border-brand-blue focus:outline-none";
 
-/** Every product's stock in plain words: in stock, promised, free to sell, on order, keep at least — with Adjust stock. */
-export function StockTable() {
+/** Every product's stock in plain words: in warehouse, reserved, available, coming from vendor, minimum level — with Adjust stock. */
+export function StockTable({ view, onViewChange }: { view: StockView; onViewChange: (v: StockView) => void }) {
   const products = useProductStore((s) => s.products);
   const role = useAuthStore((s) => s.user?.role ?? "Purchase");
   const canAdjust = can(role, "editStock");
   const { byProduct, isLoading, isError, retry } = useStock();
   const [search, setSearch] = useState("");
   const [brand, setBrand] = useState("");
-  const [lowOnly, setLowOnly] = useState(false);
   const [page, setPage] = useState(1);
+  // Products with no stock, no orders, nothing coming and no minimum are noise in the full list.
+  const [hideUnused, setHideUnused] = useState(true);
+  const unused = (id: number) => {
+    const st = byProduct.get(id);
+    return !st || (st.physical === 0 && st.allocated === 0 && st.incoming === 0 && st.minBuffer === 0 && st.quoted === 0);
+  };
   const [adjusting, setAdjusting] = useState<Product | null>(null);
 
   const brands = useMemo(() => [...new Set(products.map((p) => p.brand))].sort(), [products]);
@@ -39,15 +57,28 @@ export function StockTable() {
     const q = search.trim().toLowerCase();
     return products
       .filter((p) => !brand || p.brand === brand)
-      .filter((p) => !lowOnly || byProduct.get(p.id)?.low)
+      .filter((p) => {
+        const st = byProduct.get(p.id);
+        const lvl = stockLevel(st);
+        if (view === "attention") return lvl === "out" || lvl === "low";
+        if (view === "incoming") return (st?.incoming ?? 0) > 0;
+        return view === "all" || lvl === view;
+      })
+      .filter((p) => !(hideUnused && view === "all" && unused(p.id)))
       .filter((p) => !q || `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(q))
-      .sort((a, b) => Number(!!byProduct.get(b.id)?.low) - Number(!!byProduct.get(a.id)?.low) || a.name.localeCompare(b.name));
-  }, [products, byProduct, search, brand, lowOnly]);
+      // Things that need attention first; within a level, products with any activity before all-zero ones.
+      .sort((a, b) => {
+        const sa = byProduct.get(a.id), sb = byProduct.get(b.id);
+        const busy = (x: typeof sa) => Number(!!x && (x.physical !== 0 || x.allocated !== 0 || x.incoming !== 0));
+        return LEVEL_RANK[stockLevel(sa)] - LEVEL_RANK[stockLevel(sb)] || busy(sb) - busy(sa) || a.name.localeCompare(b.name);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products, byProduct, search, brand, view, hideUnused]);
+  const unusedCount = view === "all" ? products.filter((p) => unused(p.id)).length : 0;
 
   const totalPages = Math.ceil(rows.length / PAGE_SIZE);
   const safePage = Math.min(page, totalPages || 1);
   const paged = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const lowCount = products.filter((p) => byProduct.get(p.id)?.low).length;
 
   function handleExport() {
     exportSheet(
@@ -55,8 +86,8 @@ export function StockTable() {
         const s = byProduct.get(p.id);
         return {
           Product: p.name, SKU: p.sku, Brand: p.brand, Category: p.category,
-          "In stock": s?.physical ?? 0, Promised: s?.allocated ?? 0, "Free to sell": s?.available ?? 0,
-          "On order": s?.incoming ?? 0, "Keep at least": s?.minBuffer ?? 0, Status: s?.low ? "Low stock" : "OK",
+          "In warehouse": s?.physical ?? 0, "Reserved for orders": s?.allocated ?? 0, Available: s?.available ?? 0,
+          "Coming from vendor": s?.incoming ?? 0, "Minimum level": s?.minBuffer ?? 0, Status: STOCK_LEVEL_LABEL[stockLevel(s)],
         };
       }),
       "Stock", "infinite_stock_export.xlsx", "products",
@@ -78,10 +109,15 @@ export function StockTable() {
           <option value="">All brands</option>
           {brands.map((b) => <option key={b} value={b}>{b}</option>)}
         </Select>
-        <label className="inline-flex items-center gap-2 text-sm text-text-secondary cursor-pointer select-none">
-          <input type="checkbox" checked={lowOnly} onChange={(e) => { setLowOnly(e.target.checked); setPage(1); }} className="accent-brand-blue" />
-          Low stock only <span className="text-text-muted">(<Num>{lowCount}</Num>)</span>
-        </label>
+        <Select className={control} value={view} onChange={(e) => { onViewChange(e.target.value as StockView); setPage(1); }} aria-label="Filter by status">
+          {(Object.keys(VIEW_LABEL) as StockView[]).map((v) => <option key={v} value={v}>{VIEW_LABEL[v]}</option>)}
+        </Select>
+        {view === "all" && unusedCount > 0 && (
+          <label className="inline-flex items-center gap-2 text-sm text-text-secondary cursor-pointer select-none">
+            <input type="checkbox" checked={hideUnused} onChange={(e) => { setHideUnused(e.target.checked); setPage(1); }} className="accent-brand-blue" />
+            Hide unused products <span className="text-text-muted">(<Num>{unusedCount}</Num>)</span>
+          </label>
+        )}
         <Button variant="secondary" icon={Download} onClick={handleExport} className="sm:ml-auto">Export</Button>
       </div>
 
@@ -90,11 +126,11 @@ export function StockTable() {
           <thead>
             <tr className="bg-white/35">
               <th className={th}>Product</th><th className={th}>SKU</th><th className={th}>Brand</th><th className={th}>Category</th>
-              <th className={th}><StockColumnHeading column="physical">In stock</StockColumnHeading></th>
-              <th className={th}><StockColumnHeading column="reserved">Promised</StockColumnHeading></th>
-              <th className={th}><StockColumnHeading column="free">Free to sell</StockColumnHeading></th>
-              <th className={th}><StockColumnHeading column="incoming">On order</StockColumnHeading></th>
-              <th className={th}><StockColumnHeading column="buffer">Keep at least</StockColumnHeading></th>
+              <th className={th}><StockColumnHeading column="physical">In warehouse</StockColumnHeading></th>
+              <th className={th}><StockColumnHeading column="reserved">Reserved</StockColumnHeading></th>
+              <th className={th}><StockColumnHeading column="free">Available</StockColumnHeading></th>
+              <th className={th}><StockColumnHeading column="incoming">Coming</StockColumnHeading></th>
+              <th className={th}><StockColumnHeading column="buffer">Minimum</StockColumnHeading></th>
               <th className={th}><StockColumnHeading column="status">Status</StockColumnHeading></th>
               {canAdjust && <th className={`${th} text-right`}>Actions</th>}
             </tr>
@@ -103,7 +139,8 @@ export function StockTable() {
             {isLoading ? (
               <SkeletonTableRows cols={11} />
             ) : paged.length === 0 ? (
-              <tr><td colSpan={11} className="text-center text-text-muted py-12">No products found</td></tr>
+              <tr><td colSpan={11} className="text-center text-text-muted py-12">{view === "all" ? "No products found" : `No products match “${VIEW_LABEL[view]}”`}
+                {view === "all" && hideUnused && unusedCount > 0 && <div className="text-xs mt-1">Untick “Hide unused products” to see all {unusedCount}.</div>}</td></tr>
             ) : paged.map((p) => {
               const s = byProduct.get(p.id);
               return (
@@ -116,11 +153,11 @@ export function StockTable() {
                   <td className={td}><Num className="text-text-secondary">{s?.allocated ?? 0}</Num></td>
                   <td className={td}><Num className={(s?.available ?? 0) < 0 ? "text-danger" : "text-text-primary"}>{s?.available ?? 0}</Num></td>
                   <td className={td}><Num className={s?.incoming ? "text-brand-blue" : "text-text-muted"}>{s?.incoming ?? 0}</Num></td>
-                  <td className={td}><Num className="text-text-secondary">{s?.minBuffer ?? 0}</Num></td>
+                  <td className={td}><MinLevelCell productId={p.id} value={s?.minBuffer ?? 0} editable={canAdjust} /></td>
                   <td className={td}>
-                    {s?.low
-                      ? <span className="inline-flex px-2.5 py-1 rounded-full text-xs bg-danger/10 text-danger">Low stock</span>
-                      : <span className="inline-flex px-2.5 py-1 rounded-full text-xs bg-success/10 text-success">OK</span>}
+                    <span className={`inline-flex px-2.5 py-1 rounded-full text-xs whitespace-nowrap ${LEVEL_BADGE[stockLevel(s)]}`}>
+                      {STOCK_LEVEL_LABEL[stockLevel(s)]}
+                    </span>
                   </td>
                   {canAdjust && (
                     <td className={`${td} text-right`}>

@@ -97,10 +97,10 @@ export function StockAdjustModal({ product, stock, onClose }: { product: Product
       <label className="block text-sm text-text-primary mb-1 mt-4">Reason (optional)</label>
       <input className={`${inputClass} font-sans`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. opening stock, damaged, found in store" />
 
-      <label className="block text-sm text-text-primary mb-1 mt-4">Keep at least (min buffer)</label>
+      <label className="block text-sm text-text-primary mb-1 mt-4">Minimum level</label>
       <input type="number" min={0} step={1} className={inputClass} value={minBuffer} onChange={(e) => setMinBuffer(e.target.value)} />
       <div className={`text-xs mt-1 ${bufferInvalid ? "text-danger" : "text-text-muted"}`}>
-        {bufferInvalid ? "Enter a whole number, 0 or more" : "Shows as Low stock when free units drop below this."}
+        {bufferInvalid ? "Enter a whole number, 0 or more" : "Below this, the product shows as Running low and joins the Reorder queue. 0 = never reorder automatically."}
       </div>
     </Modal>
   );
