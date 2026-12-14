@@ -150,7 +150,7 @@ export default function QuotePage() {
         ))}
       </div>
 
-      <QuoteInsights quotes={quotes} currency={currency} active={statusFilter} onPick={setStatusFilter} />
+      <QuoteInsights quotes={quotes} currency={currency} active={statusFilter} onPick={setStatusFilter} onOpen={openView} />
 
       <div className="glass rounded-3xl overflow-hidden mt-6">
         <div className="p-3 sm:p-4 border-b border-border flex items-center gap-3 flex-wrap">
