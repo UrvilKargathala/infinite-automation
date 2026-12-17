@@ -208,7 +208,7 @@ DESIGN_SYSTEM.md
 - **Tables / boards:** always show a friendly empty state instead of a blank body.
 - **Forms:** minimal validation — required fields only. Trim strings on save.
 - **Excel import:** never overwrite; always append. Show a summary alert with count imported.
-- **PDF export:** use `window.open()` + printable HTML + `window.print()`. No jsPDF, no external PDF libraries.
+- **PDF export:** use `window.open()` + printable HTML + `window.print()` through `openPrintWindow()` (`lib/utils/printWindow.ts`); if the browser blocks the pop-up it prints from a hidden frame instead. No jsPDF, no external PDF libraries.
 - **Kanban drag:** dropping a card into a new column updates the ticket's status optimistically; revert on error.
 
 ---
