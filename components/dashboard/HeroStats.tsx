@@ -30,7 +30,7 @@ const R = 38;
 const C = 2 * Math.PI * R;
 
 /**
- * Dashboard hero row: a gradient "won this month" card, quotes today / this month with a comparison chip,
+ * Dashboard hero row: a solid blue "won this month" card, quotes today / this month with a comparison chip,
  * and a CRM mix donut (records per stage, cancelled included) that draws in segment by segment.
  */
 export function HeroStats({ projects, quotes, stages, currency }: { projects: Project[]; quotes: Quote[]; stages: PipelineStage[]; currency: CurrencyCode }) {
@@ -62,15 +62,13 @@ export function HeroStats({ projects, quotes, stages, currency }: { projects: Pr
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1fr_1.5fr] gap-3 sm:gap-4 mt-6 mb-4">
       {/* Won this month */}
-      <div className="rise-in relative overflow-hidden rounded-3xl p-5 bg-brand-gradient text-white shadow-lg">
-        <div aria-hidden className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/15" />
-        <div aria-hidden className="absolute -right-4 bottom-[-60px] w-32 h-32 rounded-full bg-white/10" />
+      <div className="rise-in relative overflow-hidden rounded-3xl p-5 bg-brand-blue text-white">
         <div className="relative flex items-center gap-2 text-sm text-white/85">
           <span className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center"><Trophy size={16} /></span>
           Won this month
         </div>
-        <Num className="relative block text-4xl mt-4"><CountUp value={wonValue} format={(n) => formatMoneyCompact(n, currency)} /></Num>
-        <div className="relative mt-2 text-xs text-white/80">
+        <Num className="relative block text-4xl mt-4 !font-semibold"><CountUp value={wonValue} format={(n) => formatMoneyCompact(n, currency)} /></Num>
+        <div className="relative mt-2 text-xs text-white/90">
           <Num>{wonMonth.length}</Num> accepted quote{wonMonth.length === 1 ? "" : "s"} · last month {formatMoneyCompact(wonPrevValue, currency)}
         </div>
       </div>

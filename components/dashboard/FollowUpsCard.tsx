@@ -15,11 +15,11 @@ export function FollowUpsCard({ projects, quotes, stages, currency }: { projects
   const maxBucket = Math.max(1, ...buckets.map((b) => b.count));
 
   return (
-    <div className="rounded-3xl p-4 sm:p-6 bg-warning/15 border border-warning/25 backdrop-blur-xl lift">
+    <div className="rounded-3xl p-4 sm:p-6 bg-surface-warn border border-warning/25 lift">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg text-text-primary">
           <BellRing size={18} className="text-warning" /> Follow-ups
-          <Num className="text-xs px-2 py-0.5 rounded-full bg-white/70 text-text-secondary">{items.length}</Num>
+          <Num className="text-xs px-2 py-0.5 rounded-full bg-white text-text-secondary">{items.length}</Num>
         </h2>
         <Link href="/crm" className="text-xs text-brand-blue hover:underline">Open CRM</Link>
       </div>
@@ -33,7 +33,7 @@ export function FollowUpsCard({ projects, quotes, stages, currency }: { projects
               <Num className="block text-4xl text-text-primary"><CountUp value={stuckValue} format={(n) => formatMoneyCompact(n, currency)} /></Num>
               <span className="text-xs text-text-secondary">in quotes on records idle {FOLLOW_UP_MIN_DAYS}+ days</span>
             </div>
-            <div className="rounded-2xl bg-white/60 p-3 space-y-2">
+            <div className="rounded-2xl bg-white p-3 space-y-2">
               {buckets.map((b, i) => (
                 <div key={b.label} className="flex items-center gap-3 text-xs">
                   <span className="w-12 text-text-secondary shrink-0">{b.label}</span>
@@ -50,7 +50,7 @@ export function FollowUpsCard({ projects, quotes, stages, currency }: { projects
 
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
             {items.slice(0, 6).map((f, i) => (
-              <div key={f.project.id} className="rise-in flex items-center gap-3 rounded-2xl bg-white/70 p-2.5" style={{ animationDelay: `${150 + i * 60}ms` }}>
+              <div key={f.project.id} className="rise-in flex items-center gap-3 rounded-2xl bg-white p-2.5" style={{ animationDelay: `${150 + i * 60}ms` }}>
                 <Avatar name={f.project.customerName} size="xs" />
                 <div className="min-w-0 flex-1">
                   <div className="text-sm text-text-primary truncate">{f.project.customerName}</div>

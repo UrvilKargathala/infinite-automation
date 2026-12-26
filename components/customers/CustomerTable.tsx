@@ -1,5 +1,7 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
+import { pillStyle } from "@/lib/utils/color";
 import { useState } from "react";
 import { Pencil, Trash2, Eye } from "lucide-react";
 import { Pagination } from "@/components/ui/Pagination";
@@ -8,12 +10,12 @@ import type { Customer, CustomerSegment } from "@/types";
 const PAGE_SIZE = 10;
 
 const segmentColors: Record<CustomerSegment, string> = {
-  Residential: "#3A90C3",
+  Residential: "#1C5FCC",
   Hospitality: "#8B5CF6",
   "Government / Council": "#64748B",
   Retail: "#F59E0B",
   "Healthcare / Aged Care": "#EF4444",
-  Industrial: "#44BE4A",
+  Industrial: "#10B981",
 };
 
 interface Props {
@@ -34,10 +36,10 @@ export function CustomerTable({ customers, onView, onEdit, onDelete }: Props) {
 
   return (
     <>
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="w-full min-w-[800px]">
           <thead>
-            <tr className="bg-white/35">
+            <tr className="bg-surface-alt">
               <th className={thClass}>Code</th>
               <th className={thClass}>Name</th>
               <th className={thClass}>Segment</th>
@@ -54,13 +56,13 @@ export function CustomerTable({ customers, onView, onEdit, onDelete }: Props) {
               </tr>
             ) : (
               paged.map((c) => (
-                <tr key={c.id} className="border-t border-border hover:bg-white/50 transition-colors cursor-pointer" onClick={() => onView(c)}>
+                <tr key={c.id} className="border-t border-border hover:bg-surface-alt transition-colors cursor-pointer" onClick={() => onView(c)}>
                   <td className={`${tdClass} font-numeric tabular-nums text-xs text-brand-blue`}>{c.customerCode || "—"}</td>
                   <td className={`${tdClass} text-text-primary`}>{[c.prefix, c.name].filter(Boolean).join(" ")}</td>
                   <td className={tdClass}>
                     <span
                       className="inline-flex items-center px-2.5 py-1 rounded-full text-xs"
-                      style={{ backgroundColor: segmentColors[c.segment] + "18", color: segmentColors[c.segment] }}
+                      style={pillStyle(segmentColors[c.segment])}
                     >
                       {c.segment}
                     </span>
@@ -70,13 +72,13 @@ export function CustomerTable({ customers, onView, onEdit, onDelete }: Props) {
                   <td className={`${tdClass} text-text-secondary`}>{c.city || "—"}</td>
                   <td className={`${tdClass} text-right`} onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => onView(c)} className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-[#F9FAFB] transition-colors" aria-label="View">
+                      <button onClick={() => onView(c)} className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors" aria-label="View">
                         <Eye size={15} />
                       </button>
-                      <button onClick={() => onEdit(c)} className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-[#F9FAFB] transition-colors" aria-label="Edit">
+                      <button onClick={() => onEdit(c)} className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors" aria-label="Edit">
                         <Pencil size={15} />
                       </button>
-                      <button onClick={() => onDelete(c.id)} className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-danger hover:bg-[#F9FAFB] transition-colors" aria-label="Delete">
+                      <button onClick={() => onDelete(c.id)} className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-danger hover:bg-surface-alt transition-colors" aria-label="Delete">
                         <Trash2 size={15} />
                       </button>
                     </div>
@@ -86,7 +88,7 @@ export function CustomerTable({ customers, onView, onEdit, onDelete }: Props) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
       <Pagination page={safePage} totalPages={totalPages} totalItems={customers.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
     </>
   );

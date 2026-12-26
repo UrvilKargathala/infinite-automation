@@ -1,5 +1,7 @@
 "use client";
 
+import { plural } from "@/lib/utils/plural";
+import { displayDate } from "@/components/ui/calendar";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -62,7 +64,7 @@ export function OrderSlip({ projectId }: { projectId: number }) {
 
   async function handleShip() {
     const units = toShip.reduce((s, l) => s + l.qty, 0);
-    if (!(await confirmDialog({ title: `Mark ${units} unit(s) as shipped?`, message: "They will be taken out of physical stock.", confirmLabel: "Mark shipped" }))) return;
+    if (!(await confirmDialog({ title: `Mark ${plural(units, "unit")} as shipped?`, message: "They will be taken out of physical stock.", confirmLabel: "Mark shipped" }))) return;
     setShipping(true);
     const res = await fetch(`/api/projects/${projectId}/ship`, {
       method: "POST",
@@ -78,7 +80,7 @@ export function OrderSlip({ projectId }: { projectId: number }) {
       return;
     }
     queryClient.setQueryData<SlipData>(["order-slip", projectId], { ...data!, lines: body.lines });
-    toast.success(`${units} unit(s) shipped`);
+    toast.success(`${plural(units, "unit")} shipped`);
   }
 
   return (
@@ -90,7 +92,7 @@ export function OrderSlip({ projectId }: { projectId: number }) {
       {/* Print sits on the title row: the top row's right side is under the floating header (clock, bell, avatar). */}
       <div className="mt-4 mb-6 flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-3xl font-light text-text-primary">Order slip</h1>
+          <h1 className="text-3xl font-medium text-text-primary">Order slip</h1>
           <p className="text-sm text-text-secondary mt-1">Internal fulfilment sheet — not for the customer.</p>
         </div>
         <Button variant="secondary" icon={Printer} onClick={() => window.print()} className="print:hidden">Print</Button>
@@ -100,7 +102,7 @@ export function OrderSlip({ projectId }: { projectId: number }) {
         <div><div className="text-xs text-text-muted">Customer</div><div className="text-text-primary">{project.customerName}</div></div>
         <div><div className="text-xs text-text-muted">Site</div><div className="text-text-primary">{project.siteAddress || "—"}</div></div>
         <div><div className="text-xs text-text-muted">Quote</div><div className="text-text-primary">{quoteNumber ?? "—"}</div></div>
-        <div><div className="text-xs text-text-muted">Confirmed</div><div className="text-text-primary">{project.confirmedAt?.slice(0, 10) ?? "Not yet"}</div></div>
+        <div><div className="text-xs text-text-muted">Confirmed</div><div className="text-text-primary">{displayDate(project.confirmedAt) || "Not yet"}</div></div>
       </div>
 
       {!project.confirmedAt ? (
@@ -111,7 +113,7 @@ export function OrderSlip({ projectId }: { projectId: number }) {
         <>
           <div className={`${card} mb-4`}>
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <h2 className="text-lg text-text-primary">Ready to ship <span className="text-sm text-text-muted">· <Num>{totalReady}</Num> unit(s)</span></h2>
+              <h2 className="text-lg text-text-primary">Ready to ship <span className="text-sm text-text-muted">· <Num>{totalReady}</Num> {totalReady === 1 ? "unit" : "units"}</span></h2>
               {ready.length > 0 && project.stage !== "Cancelled" && (
                 <Button icon={Truck} onClick={handleShip} disabled={shipping || invalid || toShip.length === 0} className="print:hidden">
                   {shipping ? "Shipping…" : "Mark shipped"}
@@ -155,7 +157,7 @@ export function OrderSlip({ projectId }: { projectId: number }) {
           </div>
 
           <div className={`${card} mb-4`}>
-            <h2 className="text-lg text-text-primary">Backordered <span className="text-sm text-text-muted">· <Num>{totalBack}</Num> unit(s)</span></h2>
+            <h2 className="text-lg text-text-primary">Backordered <span className="text-sm text-text-muted">· <Num>{totalBack}</Num> {totalBack === 1 ? "unit" : "units"}</span></h2>
             {backordered.length === 0 ? (
               <div className="text-center text-text-muted text-sm py-8">Nothing waiting on stock</div>
             ) : (

@@ -43,14 +43,14 @@ export function POActions({ po, received, busy, onIssue, onReceive, onClose, onC
       <div ref={ref} className="relative">
         <button type="button" aria-label={`More actions for ${po.number}`} aria-expanded={open} disabled={busy}
           onClick={() => setOpen((o) => !o)}
-          className="w-8 h-8 rounded-full inline-flex items-center justify-center text-text-secondary hover:text-brand-blue hover:bg-white/70 transition-colors disabled:opacity-50">
+          className="w-8 h-8 rounded-full inline-flex items-center justify-center text-text-secondary hover:text-brand-blue hover:bg-surface-alt transition-colors disabled:opacity-50">
           <MoreHorizontal size={16} />
         </button>
         {open && (
           <div className="absolute right-0 top-full mt-1 z-20 min-w-[160px] rounded-xl bg-white shadow-dropdown border border-border py-1 text-left">
             {items.map(({ label, icon: Icon, run, danger }) => (
               <button key={label} type="button" onClick={() => { setOpen(false); run(); }}
-                className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-[#F9FAFB] ${danger ? "text-danger" : "text-text-primary"}`}>
+                className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-surface-alt ${danger ? "text-danger" : "text-text-primary"}`}>
                 <Icon size={14} /> {label}
               </button>
             ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
 import { StockLoadError } from "@/components/procurement/StockLoadError";
 import { Button } from "@/components/ui/Button";
 import { exportSheet } from "@/lib/utils/tableExport";
@@ -20,8 +21,8 @@ import { SkeletonTableRows } from "@/components/ui/Skeleton";
 import { Select } from "@/components/ui/Select";
 
 const PAGE_SIZE = 15;
-const th = "px-4 py-3 text-xs uppercase tracking-wider text-text-muted font-normal text-left whitespace-nowrap";
-const td = "px-4 py-3 text-sm";
+const th = "px-3 first:pl-4 last:pr-4 py-3 text-xs uppercase tracking-wider text-text-muted font-normal text-left whitespace-nowrap";
+const td = "px-3 first:pl-4 last:pr-4 py-3 text-sm";
 /** Stock filters — also set by the summary cards above the table. */
 export type StockView = "all" | "attention" | "out" | "low" | "incoming" | "unset";
 const VIEW_LABEL: Record<StockView, string> = {
@@ -121,10 +122,10 @@ export function StockTable({ view, onViewChange }: { view: StockView; onViewChan
         <Button variant="secondary" icon={Download} onClick={handleExport} className="sm:ml-auto">Export</Button>
       </div>
 
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="w-full min-w-[900px]">
           <thead>
-            <tr className="bg-white/35">
+            <tr className="bg-surface-alt">
               <th className={th}>Product</th><th className={th}>SKU</th><th className={th}>Brand</th><th className={th}>Category</th>
               <th className={th}><StockColumnHeading column="physical">In warehouse</StockColumnHeading></th>
               <th className={th}><StockColumnHeading column="reserved">Reserved</StockColumnHeading></th>
@@ -144,7 +145,7 @@ export function StockTable({ view, onViewChange }: { view: StockView; onViewChan
             ) : paged.map((p) => {
               const s = byProduct.get(p.id);
               return (
-                <tr key={p.id} className="border-t border-border hover:bg-white/50">
+                <tr key={p.id} className="border-t border-border hover:bg-surface-alt">
                   <td className={`${td} text-text-primary`}>{p.name}</td>
                   <td className={`${td} font-numeric tabular-nums text-xs text-brand-blue`}>{p.sku || "—"}</td>
                   <td className={td}>{p.brand}</td>
@@ -162,7 +163,7 @@ export function StockTable({ view, onViewChange }: { view: StockView; onViewChan
                   {canAdjust && (
                     <td className={`${td} text-right`}>
                       <button onClick={() => setAdjusting(p)} aria-label="Adjust stock" title="Adjust stock"
-                        className="w-8 h-8 rounded-full inline-flex items-center justify-center text-text-secondary hover:text-brand-blue hover:bg-[#F9FAFB] transition-colors">
+                        className="w-8 h-8 rounded-full inline-flex items-center justify-center text-text-secondary hover:text-brand-blue hover:bg-surface-alt transition-colors">
                         <PackagePlus size={15} />
                       </button>
                     </td>
@@ -172,7 +173,7 @@ export function StockTable({ view, onViewChange }: { view: StockView; onViewChan
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
       <Pagination page={safePage} totalPages={totalPages} totalItems={rows.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
     </div>
       <StockAdjustModal product={adjusting} stock={adjusting ? byProduct.get(adjusting.id) : undefined} onClose={() => setAdjusting(null)} />

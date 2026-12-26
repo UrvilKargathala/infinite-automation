@@ -1,5 +1,7 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
+import { inkFor, pillStyle } from "@/lib/utils/color";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -152,7 +154,7 @@ export function AuditPageClient() {
 
   return (
     <div>
-      <h1 className="text-3xl font-light text-text-primary">Audit Log</h1>
+      <h1 className="text-3xl font-medium text-text-primary">Audit Log</h1>
       <p className="text-sm text-text-secondary mt-1">Complete activity trail across all modules</p>
 
       {/* Stat cards */}
@@ -203,10 +205,10 @@ export function AuditPageClient() {
 
       {/* Table */}
       <div className="glass rounded-3xl overflow-hidden">
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="w-full min-w-[900px]">
             <thead>
-              <tr className="bg-white/35">
+              <tr className="bg-surface-alt">
                 <th className={thClass}>Timestamp</th>
                 <th className={thClass}>User</th>
                 <th className={thClass}>Module</th>
@@ -228,7 +230,7 @@ export function AuditPageClient() {
                   const action = actionMeta[log.action];
                   const href = entityHref(log);
                   return (
-                    <tr key={log.id} className="border-t border-border hover:bg-white/50">
+                    <tr key={log.id} className="border-t border-border hover:bg-surface-alt">
                       <td className={tdClass} title={formatFullTimestamp(log.timestamp)}>
                         <Num className="text-xs text-text-secondary">{formatShortTimestamp(log.timestamp)}</Num>
                       </td>
@@ -244,13 +246,13 @@ export function AuditPageClient() {
                       <td className={tdClass}>
                         <span
                           className="text-xs px-2.5 py-1 rounded-full whitespace-nowrap"
-                          style={{ backgroundColor: moduleColors[log.module] + "18", color: moduleColors[log.module] }}
+                          style={pillStyle(moduleColors[log.module])}
                         >
                           {log.module}
                         </span>
                       </td>
                       <td className={tdClass}>
-                        <span className="flex items-center gap-1.5 text-sm whitespace-nowrap" style={{ color: action.color }}>
+                        <span className="flex items-center gap-1.5 text-sm whitespace-nowrap" style={{ color: inkFor(action.color) }}>
                           <action.icon size={14} /> {log.action}
                         </span>
                       </td>
@@ -277,7 +279,7 @@ export function AuditPageClient() {
               )}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
         {hasNextPage && (
           <div className="p-4 border-t border-border flex justify-center">
             <Button variant="secondary" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>

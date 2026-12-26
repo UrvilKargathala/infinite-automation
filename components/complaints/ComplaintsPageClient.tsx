@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
 import { exportSheet } from "@/lib/utils/tableExport";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -97,7 +98,7 @@ export function ComplaintsPageClient() {
       <CrmTabs />
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-3xl font-normal text-text-primary">Complaints</h1>
+          <h1 className="text-3xl font-medium text-text-primary">Complaints</h1>
           <p className="text-sm text-text-secondary mt-1">
             {isAdmin ? "Raise a complaint, assign an engineer, and track it to completion" : "Complaints assigned to you — mark them completed when fixed"}
           </p>
@@ -138,10 +139,10 @@ export function ComplaintsPageClient() {
           <Button variant="secondary" icon={Download} onClick={handleExport} className="sm:ml-auto">Export</Button>
         </div>
 
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="w-full min-w-[760px]">
             <thead>
-              <tr className="bg-white/35 text-left text-xs uppercase tracking-wider text-text-muted">
+              <tr className="bg-surface-alt text-left text-xs uppercase tracking-wider text-text-muted">
                 {["No.", "Name", "Phone Number", "Remarks", "Engineer", "Status", "Raised"].map((h) => (
                   <th key={h} className="px-4 py-3 font-normal">{h}</th>
                 ))}
@@ -157,7 +158,7 @@ export function ComplaintsPageClient() {
                     : "No complaints match these filters."}
                 </td></tr>
               ) : rows.map((c) => (
-                <tr key={c.id} onClick={() => setOpenId(c.id)} className="border-t border-border/60 hover:bg-white/50 cursor-pointer transition-colors text-sm">
+                <tr key={c.id} onClick={() => setOpenId(c.id)} className="border-t border-border/60 hover:bg-surface-alt cursor-pointer transition-colors text-sm">
                   <td className="px-4 py-3 font-numeric tabular-nums text-xs text-brand-blue">{c.number}</td>
                   <td className="px-4 py-3 text-text-primary">
                     {c.customerName}
@@ -177,7 +178,7 @@ export function ComplaintsPageClient() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       </div>
 
       <ComplaintPanel complaint={open} onClose={() => setOpenId(null)} onEdit={(c) => setModal({ open: true, complaint: c })} />

@@ -134,7 +134,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
                 <div key={s.key}>
                   <div className="flex items-center gap-1.5 px-1 text-xs uppercase tracking-wider text-text-muted mb-1"><Icon size={12} /> {s.label}</div>
                   {s.hits.map((h) => (
-                    <button key={h.id} onClick={() => open(s, h.id)} className="w-full text-left px-2 py-2 rounded-lg hover:bg-[#F9FAFB] transition-colors">
+                    <button key={h.id} onClick={() => open(s, h.id)} className="w-full text-left px-2 py-2 rounded-lg hover:bg-surface-alt transition-colors">
                       <div className="text-sm text-text-primary truncate">{h.title}</div>
                       <div className="text-xs text-text-muted truncate">{h.sub}</div>
                     </button>

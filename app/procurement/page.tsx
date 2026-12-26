@@ -26,6 +26,14 @@ export default function ProcurementPage() {
     fetchAll();
   }, [fetchAll]);
 
+  // ?view=out (the Dashboard's stock alert) opens the Stock tab already filtered.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("view") !== "out") return;
+    setTab("stock");
+    setStockView("out");
+    window.history.replaceState(null, "", "/procurement");
+  }, []);
+
   // ?open=<id> (search, links) shows that PO in the Vendor POs tab.
   useOpenParam(loaded, (id) => { setTab("pos"); setHighlightId(id); });
 
@@ -33,7 +41,7 @@ export default function ProcurementPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-light text-text-primary">Procurement</h1>
+      <h1 className="text-3xl font-medium text-text-primary">Procurement</h1>
       <p className="text-sm text-text-secondary mt-1">What to reorder, and what&apos;s on order from vendors</p>
 
       <ProcurementSummary

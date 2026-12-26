@@ -51,7 +51,7 @@ export function MinLevelCell({ productId, value, editable }: { productId: number
 
   return (
     <button type="button" onClick={() => setDraft(String(value))} title="Click to change the minimum level"
-      className="group inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 -mx-1.5 hover:bg-white/70">
+      className="group inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 -mx-1.5 hover:bg-surface-alt">
       <Num className={value > 0 ? "text-text-primary" : "text-text-muted"}>{value}</Num>
       <Pencil size={11} className="text-text-muted opacity-0 group-hover:opacity-100 transition-opacity" />
     </button>

@@ -88,9 +88,9 @@ export function NavLinks({
         return (
           <div key={group} className="mb-4">
             {collapsed ? (
-              <div className="mx-auto mb-2 h-px w-6 bg-white/15" />
+              <div className="mx-auto mb-2 h-px w-6 bg-border" />
             ) : (
-              <div className="px-2.5 pb-1.5 text-[11px] uppercase tracking-[0.12em] text-white/40">{group}</div>
+              <div className="px-2.5 pb-1.5 text-[11px] uppercase tracking-[0.12em] text-text-muted">{group}</div>
             )}
             <div className="flex flex-col gap-0.5">
               {groupItems.map((item) => {
@@ -106,22 +106,20 @@ export function NavLinks({
                       collapsed ? "justify-center px-0" : "gap-3 px-3"
                     } ${
                       active
-                        ? "bg-white text-[#0E2533] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.5)]"
-                        : "text-white/75 hover:bg-white/10 hover:text-white"
+                        ? "bg-brand-tint text-brand-blue font-medium"
+                        : "text-text-secondary hover:bg-surface-page hover:text-text-primary"
                     }`}
                   >
                     <span
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                        active ? "bg-brand-gradient text-white" : "bg-white/10"
-                      }`}
+                      className="w-7 h-7 flex items-center justify-center shrink-0"
                     >
-                      <Icon size={15} strokeWidth={1.75} />
+                      <Icon size={18} strokeWidth={1.75} />
                     </span>
                     {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
                     {!collapsed && !!item.count && (
                       <span
                         className={`min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-numeric flex items-center justify-center ${
-                          active ? "bg-[#0E2533]/10 text-[#0E2533]" : "bg-white/15 text-white"
+                          active ? "bg-white text-brand-blue" : "bg-surface-page text-text-secondary"
                         }`}
                       >
                         {item.count}

@@ -8,8 +8,8 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-urbanist)", "system-ui", "sans-serif"],
-        numeric: ["var(--font-urbanist)", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        numeric: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       fontWeight: {
         light: "300",
@@ -18,22 +18,25 @@ module.exports = {
       },
       colors: {
         brand: {
-          blue: "#3A90C3",
-          green: "#44BE4A",
+          // Same blue as the logo and the quotation PDF. White text on it is 5.9:1.
+          blue: "#1C5FCC",
+          dark: "#174FAB",
+          tint: "#EAF1FC",
         },
         surface: {
           DEFAULT: "#FFFFFF",
-          alt: "#F9FAFB",
+          alt: "#F7F8FA",
+          page: "#F3F4F6",
+          warn: "#FFF8EB",
         },
         border: {
           DEFAULT: "#E5E7EB",
           strong: "#D1D5DB",
         },
         text: {
-          primary: "#0F172A",
-          // Darkened for glass: muted was #94A3B8 (2.3:1 on frosted cards), now ~4:1; secondary keeps a clear step above it.
-          secondary: "#526072",
-          muted: "#6B7A90",
+          primary: "#16181D",
+          secondary: "#5C626B",
+          muted: "#6B7280",
         },
         success: "#10B981",
         warning: "#F59E0B",
@@ -41,27 +44,22 @@ module.exports = {
         info: "#3B82F6",
         purple: "#8B5CF6",
       },
-      backgroundImage: {
-        "brand-gradient":
-          "linear-gradient(90deg, #3A90C3 0%, #44BE4A 100%)",
-        "brand-gradient-diag":
-          "linear-gradient(135deg, #3A90C3 0%, #44BE4A 100%)",
-        "brand-gradient-tint":
-          "linear-gradient(90deg, #3A90C310 0%, #44BE4A10 100%)",
-        "sidebar-gradient":
-          "radial-gradient(120% 80% at 50% 110%, rgba(68, 190, 74, 0.28) 0px, transparent 60%), radial-gradient(90% 60% at 0px 0px, rgba(58, 144, 195, 0.3) 0px, transparent 60%), linear-gradient(180deg, rgba(14, 34, 40, 0.8) 0%, rgba(11, 26, 31, 0.88) 100%)",
+      // Status colours as text need to be darker than the fills to stay readable (5:1 or better on white).
+      textColor: {
+        success: "#047857",
+        warning: "#A24A08",
+        danger: "#C81E1E",
+        info: "#1D4ED8",
+        purple: "#6D3FD9",
       },
       boxShadow: {
-        card: "0 2px 8px -2px rgba(15, 23, 42, 0.06), 0 4px 16px -4px rgba(15, 23, 42, 0.04)",
-        cardHover:
-          "0 4px 16px -4px rgba(15, 23, 42, 0.10), 0 8px 32px -8px rgba(15, 23, 42, 0.06)",
-        modal: "0 2px 6px rgba(15, 23, 42, 0.08), 0 32px 64px -16px rgba(15, 23, 42, 0.38), 0 0 0 1px rgba(15, 23, 42, 0.04)",
-        dropdown: "0 8px 24px -8px rgba(15, 23, 42, 0.12)",
-        iconBtn: "0 1px 3px 0 rgba(15, 23, 42, 0.05)",
-        icon: "0 6px 14px -4px rgba(58, 144, 195, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35)",
-        btn: "0 8px 18px -8px rgba(58, 144, 195, 0.7), 0 2px 4px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3)",
-        drag: "0 12px 32px -8px rgba(58, 144, 195, 0.25)",
-        sidebar: "0 30px 60px -20px rgba(14, 37, 51, 0.55), 0 8px 20px -8px rgba(14, 37, 51, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+        card: "0 1px 2px rgba(22, 24, 29, 0.04)",
+        cardHover: "0 2px 4px rgba(22, 24, 29, 0.04), 0 8px 20px -8px rgba(22, 24, 29, 0.12)",
+        modal: "0 24px 64px -16px rgba(22, 24, 29, 0.32), 0 0 0 1px rgba(22, 24, 29, 0.04)",
+        dropdown: "0 12px 32px -8px rgba(22, 24, 29, 0.18)",
+        iconBtn: "0 1px 2px rgba(22, 24, 29, 0.05)",
+        btn: "0 1px 2px rgba(22, 24, 29, 0.12)",
+        drag: "0 12px 32px -8px rgba(22, 24, 29, 0.24)",
       },
       borderRadius: {
         "2xl": "16px",

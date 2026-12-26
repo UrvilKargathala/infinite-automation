@@ -103,7 +103,7 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
               <button
                 key={c}
                 onClick={() => setFilter(c)}
-                className={`px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition-colors ${active === c ? "bg-brand-gradient text-white" : "bg-text-primary/[0.05] text-text-secondary hover:text-text-primary"}`}
+                className={`px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition-colors ${active === c ? "bg-brand-blue text-white" : "bg-text-primary/[0.05] text-text-secondary hover:text-text-primary"}`}
               >
                 {c}
                 {c === "Unread" && unreadCount > 0 && <span className="ml-1 font-numeric">{unreadCount}</span>}
@@ -121,7 +121,7 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
             <button
               key={n.id}
               onClick={() => { markRead(n.id); if (n.href) { onClose(); router.push(n.href); } }}
-              className={`w-full flex gap-3 text-left px-3 py-2.5 rounded-xl hover:bg-[#F9FAFB] transition-colors ${n.read ? "" : "bg-[#3A90C308]"}`}
+              className={`w-full flex gap-3 text-left px-3 py-2.5 rounded-xl hover:bg-surface-alt transition-colors ${n.read ? "" : "bg-[#1C5FCC08]"}`}
             >
               <span className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ backgroundColor: n.read ? "#D1D5DB" : n.color }} />
               <div className="min-w-0">

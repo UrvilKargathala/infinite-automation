@@ -1,5 +1,7 @@
 "use client";
 
+import { displayDate } from "@/components/ui/calendar";
+import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useOpenParam } from "@/lib/hooks/useOpenParam";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -25,7 +27,6 @@ import type { Quote, QuoteStatus } from "@/types";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { CountUp } from "@/components/ui/CountUp";
-import { QuoteInsights } from "@/components/quote/QuoteInsights";
 
 const statusConfig: Record<QuoteStatus, { color: string; icon: typeof FileText }> = {
   Draft: { color: "#64748B", icon: FileText },
@@ -141,7 +142,7 @@ export default function QuotePage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-normal text-text-primary">Quotes</h1>
+      <h1 className="text-3xl font-medium text-text-primary">Quotes</h1>
       <p className="text-sm text-text-secondary mt-1">Manage and track all quotations</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6 sm:mt-8">
@@ -149,8 +150,6 @@ export default function QuotePage() {
           <StatCard key={s.label} label={s.label} value={<CountUp value={s.value} />} icon={s.icon} valueClass={s.valueClass} />
         ))}
       </div>
-
-      <QuoteInsights quotes={quotes} currency={currency} active={statusFilter} onPick={setStatusFilter} onOpen={openView} />
 
       <div className="glass rounded-3xl overflow-hidden mt-6">
         <div className="p-3 sm:p-4 border-b border-border flex items-center gap-3 flex-wrap">
@@ -184,10 +183,10 @@ export default function QuotePage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <ScrollArea>
         <table className="w-full min-w-[700px]">
           <thead>
-            <tr className="bg-white/35">
+            <tr className="bg-surface-alt">
               <th className="px-4 py-3 text-left text-xs uppercase tracking-wider text-text-muted font-normal">Quote #</th>
               <th className="px-4 py-3 text-left text-xs uppercase tracking-wider text-text-muted font-normal">Client</th>
               <th className="px-4 py-3 text-left text-xs uppercase tracking-wider text-text-muted font-normal">Date</th>
@@ -207,26 +206,26 @@ export default function QuotePage() {
                 const { grandTotal } = calcQuoteTotal(q);
                 const sc = statusConfig[q.status];
                 return (
-                  <tr key={q.id} className="border-t border-border hover:bg-white/50 transition-colors">
+                  <tr key={q.id} className="border-t border-border hover:bg-surface-alt transition-colors">
                     <td className="px-4 py-3 text-sm font-numeric tabular-nums text-brand-blue">{q.number}</td>
                     <td className="px-4 py-3 text-sm text-text-primary">{q.client}</td>
-                    <td className="px-4 py-3 text-sm text-text-secondary">{q.date}</td>
-                    <td className="px-4 py-3 text-sm text-text-secondary">{q.validUntil}</td>
+                    <td className="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">{displayDate(q.date)}</td>
+                    <td className="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">{displayDate(q.validUntil)}</td>
                     <td className="px-4 py-3 text-sm text-text-primary"><Price value={grandTotal} currency={q.currency} /></td>
                     <td className="px-4 py-3"><Badge color={sc.color}>{q.status}</Badge></td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => openView(q)} className="p-1.5 rounded-lg text-text-secondary hover:bg-[#F9FAFB] hover:text-text-primary transition-colors" title="View">
+                        <button onClick={() => openView(q)} className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt hover:text-text-primary transition-colors" title="View">
                           <Eye size={16} />
                         </button>
-                        <button onClick={() => openEdit(q)} className="p-1.5 rounded-lg text-text-secondary hover:bg-[#F9FAFB] hover:text-text-primary transition-colors" title="Edit">
+                        <button onClick={() => openEdit(q)} className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt hover:text-text-primary transition-colors" title="Edit">
                           <Pencil size={16} />
                         </button>
-                        <button onClick={() => handlePrint(q)} className="p-1.5 rounded-lg text-text-secondary hover:bg-[#F9FAFB] hover:text-text-primary transition-colors" title="Print / PDF">
+                        <button onClick={() => handlePrint(q)} className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt hover:text-text-primary transition-colors" title="Print / PDF">
                           <Printer size={16} />
                         </button>
                         {canDeleteQuote && (
-                          <button onClick={() => handleDelete(q.id)} className="p-1.5 rounded-lg text-text-secondary hover:bg-[#F9FAFB] hover:text-danger transition-colors" title="Delete">
+                          <button onClick={() => handleDelete(q.id)} className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt hover:text-danger transition-colors" title="Delete">
                             <Trash2 size={16} />
                           </button>
                         )}
@@ -238,7 +237,7 @@ export default function QuotePage() {
             )}
           </tbody>
         </table>
-        </div>
+        </ScrollArea>
         <Pagination
           page={safePage}
           totalPages={totalPages}

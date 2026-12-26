@@ -5,7 +5,7 @@ import {
 import type { AuditAction, AuditModule } from "@/types";
 
 export const moduleColors: Record<AuditModule, string> = {
-  Master: "#3A90C3",
+  Master: "#1C5FCC",
   CRM: "#8B5CF6",
   Quote: "#10B981",
   Projects: "#8B5CF6",
@@ -16,10 +16,10 @@ export const moduleColors: Record<AuditModule, string> = {
 
 export const actionMeta: Record<AuditAction, { icon: LucideIcon; color: string; label: string }> = {
   create: { icon: Plus, color: "#10B981", label: "Created" },
-  update: { icon: Edit2, color: "#3A90C3", label: "Updated" },
+  update: { icon: Edit2, color: "#1C5FCC", label: "Updated" },
   delete: { icon: Trash2, color: "#EF4444", label: "Deleted" },
-  import: { icon: Upload, color: "#3A90C3", label: "Imported" },
-  export: { icon: Download, color: "#3A90C3", label: "Exported" },
+  import: { icon: Upload, color: "#1C5FCC", label: "Imported" },
+  export: { icon: Download, color: "#1C5FCC", label: "Exported" },
   status_change: { icon: ToggleLeft, color: "#F59E0B", label: "Status changed" },
   stage_change: { icon: ArrowRightLeft, color: "#8B5CF6", label: "Stage changed" },
   login: { icon: LogIn, color: "#10B981", label: "Login" },

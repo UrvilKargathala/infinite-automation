@@ -38,7 +38,7 @@ export function KitPickerList({ currency, selected, onChange }: { currency: Curr
             return (
               <label key={k.id} className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-white cursor-pointer transition-colors">
                 <input type="checkbox" checked={selected.has(k.id)} onChange={() => toggle(k)}
-                  className="w-4 h-4 rounded border-border text-brand-blue focus:ring-brand-blue accent-[#3A90C3]" />
+                  className="w-4 h-4 rounded border-border text-brand-blue focus:ring-brand-blue accent-[#1C5FCC]" />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm text-text-primary">{k.name} <span className="text-xs text-text-muted font-numeric">· {k.sku}</span></div>
                   <div className="text-xs text-text-muted truncate">{k.items.map((i) => `${i.qty}× ${byId.get(i.productId)?.name ?? "?"}`).join(", ")}</div>

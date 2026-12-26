@@ -68,7 +68,7 @@ export function UserMenu({ onClose }: { onClose: () => void }) {
         <button
           key={label}
           onClick={() => goTo(href)}
-          className="w-full px-3 py-2 rounded-lg text-sm text-text-primary hover:bg-[#F9FAFB] flex items-center gap-2"
+          className="w-full px-3 py-2 rounded-lg text-sm text-text-primary hover:bg-surface-alt flex items-center gap-2"
         >
           <Icon size={16} />
           {label}
@@ -79,7 +79,7 @@ export function UserMenu({ onClose }: { onClose: () => void }) {
 
       <button
         onClick={handleSignOut}
-        className="w-full px-3 py-2 rounded-lg text-sm text-danger hover:bg-[#F9FAFB] flex items-center gap-2"
+        className="w-full px-3 py-2 rounded-lg text-sm text-danger hover:bg-surface-alt flex items-center gap-2"
       >
         <LogOut size={16} />
         Sign out

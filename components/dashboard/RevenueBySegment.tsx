@@ -3,12 +3,12 @@ import type { CustomerSegment } from "@/types";
 import type { CurrencyCode } from "@/lib/utils/currency";
 
 const segmentColors: Record<CustomerSegment, string> = {
-  Residential: "#3A90C3",
+  Residential: "#1C5FCC",
   Hospitality: "#8B5CF6",
   "Government / Council": "#64748B",
   Retail: "#F59E0B",
   "Healthcare / Aged Care": "#EF4444",
-  Industrial: "#44BE4A",
+  Industrial: "#10B981",
 };
 
 export function RevenueBySegment({ data, currency }: { data: { segment: CustomerSegment; revenue: number }[]; currency: CurrencyCode }) {

@@ -29,8 +29,8 @@ export function ProcurementGuide() {
       {open && (
         <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 px-4 pb-4">
           {STEPS.map(({ icon: Icon, title, body }, i) => (
-            <li key={title} className="flex gap-3 rounded-xl bg-white/40 p-3">
-              <span className="w-8 h-8 shrink-0 rounded-lg bg-brand-gradient text-white flex items-center justify-center">
+            <li key={title} className="flex gap-3 rounded-xl bg-surface-alt p-3">
+              <span className="w-8 h-8 shrink-0 rounded-lg bg-brand-blue text-white flex items-center justify-center">
                 <Icon size={15} />
               </span>
               <div className="min-w-0">

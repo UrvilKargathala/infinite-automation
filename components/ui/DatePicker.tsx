@@ -89,7 +89,7 @@ export function DatePicker({ value, onChange, label, disabled, placeholder = "Se
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKeyDown}
-        className={`${className ?? DEFAULT_CONTROL} inline-flex items-center justify-between gap-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${open ? "!border-brand-blue" : ""}`}
+        className={`${className ?? DEFAULT_CONTROL} inline-flex align-top items-center justify-between gap-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${open ? "!border-brand-blue" : ""}`}
       >
         <span className={`truncate font-numeric tabular-nums ${selected ? "" : "text-text-muted"}`}>
           {selected ? formatDisplayDate(value) : placeholder}
@@ -138,7 +138,7 @@ export function DatePicker({ value, onChange, label, disabled, placeholder = "Se
                   onClick={() => pick(toISODate(d))}
                   className={`h-9 rounded-lg font-numeric tabular-nums transition-colors ${
                     isSel
-                      ? "bg-brand-gradient text-white shadow-[0_6px_14px_-6px_rgba(58,144,195,0.6)]"
+                      ? "bg-brand-blue text-white "
                       : `${isFocus ? "bg-brand-blue/10" : ""} ${isToday ? "ring-1 ring-inset ring-brand-blue/40 text-brand-blue" : inMonth ? "text-text-primary" : "text-text-muted/60"}`
                   }`}
                 >

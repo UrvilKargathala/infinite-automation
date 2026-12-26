@@ -1,5 +1,7 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
+import { pillStyle } from "@/lib/utils/color";
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { PriceCell } from "@/components/master/PriceCell";
@@ -31,10 +33,10 @@ export function ProductTable({ products, total, onEdit, onDelete, canManage = tr
 
   return (
     <>
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="w-full min-w-[1000px]">
           <thead>
-            <tr className="bg-white/35">
+            <tr className="bg-surface-alt">
               <th className={thClass}>Sr.</th>
               <th className={thClass}>Product name</th>
               <th className={thClass}>SKU</th>
@@ -56,7 +58,7 @@ export function ProductTable({ products, total, onEdit, onDelete, canManage = tr
               </tr>
             ) : (
               paged.map((p, i) => (
-                <tr key={p.id} className="border-t border-border hover:bg-white/50">
+                <tr key={p.id} className="border-t border-border hover:bg-surface-alt">
                   <td className={tdClass}><Num>{(safePage - 1) * PAGE_SIZE + i + 1}</Num></td>
                   <td className={`${tdClass} text-text-primary`}>{p.name}</td>
                   <td className={`${tdClass} font-numeric tabular-nums text-xs text-brand-blue`}>{p.sku}</td>
@@ -70,10 +72,7 @@ export function ProductTable({ products, total, onEdit, onDelete, canManage = tr
                   <td className={tdClass}>
                     <span
                       className="inline-flex items-center px-2.5 py-1 rounded-full text-xs"
-                      style={{
-                        backgroundColor: (p.status === "Active" ? "#10B981" : "#94A3B8") + "18",
-                        color: p.status === "Active" ? "#10B981" : "#94A3B8",
-                      }}
+                      style={pillStyle(p.status === "Active" ? "#10B981" : "#94A3B8")}
                     >
                       {p.status}
                     </span>
@@ -83,14 +82,14 @@ export function ProductTable({ products, total, onEdit, onDelete, canManage = tr
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => onEdit(p)}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors"
                           aria-label="Edit"
                         >
                           <Pencil size={15} />
                         </button>
                         <button
                           onClick={() => onDelete(p.id)}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-danger hover:bg-[#F9FAFB] transition-colors"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-danger hover:bg-surface-alt transition-colors"
                           aria-label="Delete"
                         >
                           <Trash2 size={15} />
@@ -103,7 +102,7 @@ export function ProductTable({ products, total, onEdit, onDelete, canManage = tr
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
       <Pagination
         page={safePage}
         totalPages={totalPages}

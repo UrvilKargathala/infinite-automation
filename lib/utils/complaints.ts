@@ -1,6 +1,6 @@
 import type { Complaint, ComplaintStatus } from "@/types";
 
-export const COMPLAINT_STATUS_COLOR: Record<ComplaintStatus, string> = { Pending: "#F59E0B", Completed: "#44BE4A", Cancelled: "#94A3B8" };
+export const COMPLAINT_STATUS_COLOR: Record<ComplaintStatus, string> = { Pending: "#F59E0B", Completed: "#10B981", Cancelled: "#94A3B8" };
 
 /** Days a pending complaint can sit before it turns orange, then red. */
 export const COMPLAINT_WARN_DAYS = 3;

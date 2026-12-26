@@ -37,7 +37,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     await sql`UPDATE complaints SET status = 'Completed', resolution = ${resolution}, completed_at = now() WHERE id = ${id}`;
     await addComplaintEvent(id, "completed", me.fullName, resolution);
     const notify = [current.createdById, current.engineerId].filter((u): u is number => u != null && u !== me.id);
-    await createNotifications([...new Set(notify)], `Complaint ${current.number} (${current.customerName}) completed by ${me.fullName}`, "#44BE4A", complaintHref(id));
+    await createNotifications([...new Set(notify)], `Complaint ${current.number} (${current.customerName}) completed by ${me.fullName}`, "#10B981", complaintHref(id));
     await logAction({
       module: "CRM", action: "status_change", entityType: "complaint", entityId: id, entityName: current.number,
       summary: `Completed complaint ${current.number} for ${current.customerName}`,

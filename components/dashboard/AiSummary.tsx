@@ -110,10 +110,10 @@ export function InsightsPanel({ onClose }: { onClose: () => void }) {
       <div className="rise-in absolute right-0 mt-2 w-[min(92vw,460px)] glass-pop rounded-3xl p-5 z-50">
         <div className="flex items-center justify-between mb-3">
           <h2 className="flex items-center gap-2 text-lg text-text-primary">
-            <span className="w-7 h-7 rounded-full bg-brand-gradient grid place-items-center"><Sparkles size={14} className="text-white" /></span>
+            <span className="w-7 h-7 rounded-full bg-brand-blue grid place-items-center"><Sparkles size={14} className="text-white" /></span>
             Business insights
           </h2>
-          <button onClick={onClose} aria-label="Close insights" className="w-7 h-7 rounded-full grid place-items-center text-text-muted hover:text-text-primary hover:bg-white/70"><X size={15} /></button>
+          <button onClick={onClose} aria-label="Close insights" className="w-7 h-7 rounded-full grid place-items-center text-text-muted hover:text-text-primary hover:bg-surface-alt"><X size={15} /></button>
         </div>
         <ul className="space-y-2.5">
           {sentences.map((s, i) => (

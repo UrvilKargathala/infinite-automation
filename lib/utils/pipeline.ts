@@ -1,4 +1,4 @@
-import type { PipelineStage, ProjectStage } from "@/types";
+import type { PipelineStage, Project, ProjectStage } from "@/types";
 
 // The CRM pipeline is data (pipeline_stages). These names are the fixed defaults the app reasons about;
 // custom stages slot in between them and are grouped by position.
@@ -47,4 +47,11 @@ export function stagesCompletedBy(stages: PipelineStage[], from: ProjectStage, t
   const j = ordered.indexOf(to);
   if (i < 0 || j <= i) return [];
   return ordered.slice(i, j);
+}
+
+/** In Confirm Order or later, but the deal was never confirmed, so no stock is reserved for it. */
+export function isUnconfirmed(stages: PipelineStage[], p: Pick<Project, "stage" | "confirmedAt">): boolean {
+  if (p.confirmedAt) return false;
+  const phase = stagePhase(stages, p.stage);
+  return phase === "delivery" || phase === "done";
 }

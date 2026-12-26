@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useMemo, useState } from "react";
 import { Search, Plus, Download, PencilRuler, Users2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -91,7 +92,7 @@ export default function ArchitectsPage() {
   return (
     <div>
       <CustomerTabs />
-      <h1 className="text-3xl font-normal text-text-primary">Architects</h1>
+      <h1 className="text-3xl font-medium text-text-primary">Architects</h1>
       <p className="text-sm text-text-secondary mt-1">Architects and studios who refer work, and the customers linked to them</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-6 sm:mt-8">
@@ -116,10 +117,10 @@ export default function ArchitectsPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="w-full min-w-[760px]">
             <thead>
-              <tr className="bg-white/35">
+              <tr className="bg-surface-alt">
                 <th className={th}>Name</th><th className={th}>Firm</th><th className={th}>City</th><th className={th}>Mobile</th>
                 <th className={th}>Email</th><th className={th}>Customers</th><th className={th}>CRM</th>
                 <th className={`${th} text-right`}>Actions</th>
@@ -133,7 +134,7 @@ export default function ArchitectsPage() {
                   {architects.length ? "No architects match your search" : "No architects yet. Click “Add architect” to add the first one."}
                 </td></tr>
               ) : filtered.map((a) => (
-                <tr key={a.id} className="border-t border-border hover:bg-white/50 transition-colors">
+                <tr key={a.id} className="border-t border-border hover:bg-surface-alt transition-colors">
                   <td className={`${td} text-text-primary`}>{a.name}</td>
                   <td className={`${td} text-text-secondary`}>{a.firm || "—"}</td>
                   <td className={`${td} text-text-secondary`}>{[a.city, a.state].filter(Boolean).join(", ") || "—"}</td>
@@ -143,10 +144,10 @@ export default function ArchitectsPage() {
                   <td className={`${td} text-text-primary tabular-nums`}>{usage.get(a.id)?.projects ?? 0}</td>
                   <td className={`${td} text-right`}>
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => { setEditing(a); setModalOpen(true); }} className="p-1.5 rounded-lg text-text-secondary hover:bg-white/60 hover:text-text-primary transition-colors" title="Edit">
+                      <button onClick={() => { setEditing(a); setModalOpen(true); }} className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt hover:text-text-primary transition-colors" title="Edit">
                         <Pencil size={16} />
                       </button>
-                      <button onClick={() => handleDelete(a)} className="p-1.5 rounded-lg text-text-secondary hover:bg-white/60 hover:text-danger transition-colors" title="Delete">
+                      <button onClick={() => handleDelete(a)} className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt hover:text-danger transition-colors" title="Delete">
                         <Trash2 size={16} />
                       </button>
                     </div>
@@ -155,7 +156,7 @@ export default function ArchitectsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       </div>
 
       <ArchitectModal open={modalOpen} architect={editing} onClose={() => { setModalOpen(false); setEditing(null); }} onSave={handleSave} />

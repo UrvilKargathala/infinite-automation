@@ -1,3 +1,4 @@
+import { plural } from "@/lib/utils/plural";
 import { NextResponse } from "next/server";
 import { withTransaction, HttpError } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
@@ -72,14 +73,14 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       entityType: "vendor_po",
       entityId: id,
       entityName: result.updated.number,
-      summary: `Received ${result.units} unit(s) on vendor PO ${result.updated.number} (${result.from} → ${result.updated.status})` +
+      summary: `Received ${plural(result.units, "unit")} on vendor PO ${result.updated.number} (${result.from} → ${result.updated.status})` +
         (result.over.length > 0 ? ` — over-received: ${result.over.join(", ")}` : ""),
       changes: { before: { status: result.from }, after: { status: result.updated.status } },
       metadata: { received: lines },
       actor: me,
     });
     if (result.updated.createdBy && result.updated.createdBy !== me.id) {
-      await createNotifications([result.updated.createdBy], `${me.fullName} received ${result.units} unit(s) on ${result.updated.number} (${result.updated.status})`, "#10B981", `/procurement?open=${id}`);
+      await createNotifications([result.updated.createdBy], `${me.fullName} received ${plural(result.units, "unit")} on ${result.updated.number} (${result.updated.status})`, "#10B981", `/procurement?open=${id}`);
     }
     return NextResponse.json(result.updated);
   } catch (err) {

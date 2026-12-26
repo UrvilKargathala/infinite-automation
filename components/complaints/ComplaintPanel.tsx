@@ -16,7 +16,7 @@ const EVENT_LABEL: Record<ComplaintEvent["kind"], string> = {
   created: "Raised", assigned: "Reassigned", edited: "Details edited", completed: "Completed", reopened: "Reopened", cancelled: "Cancelled",
 };
 const EVENT_COLOR: Record<ComplaintEvent["kind"], string> = {
-  created: "#3A90C3", assigned: "#8B5CF6", edited: "#94A3B8", completed: "#44BE4A", reopened: "#EF4444", cancelled: "#94A3B8",
+  created: "#1C5FCC", assigned: "#8B5CF6", edited: "#94A3B8", completed: "#10B981", reopened: "#EF4444", cancelled: "#94A3B8",
 };
 
 const when = (iso: string) =>
@@ -113,7 +113,7 @@ export function ComplaintPanel({ complaint, onClose, onEdit }: { complaint: Comp
 
           <div>
             <div className="text-xs text-text-muted mb-1">Remarks</div>
-            <div className="text-sm text-text-primary whitespace-pre-wrap bg-[#F9FAFB] rounded-xl px-3 py-2.5">{complaint.remarks}</div>
+            <div className="text-sm text-text-primary whitespace-pre-wrap bg-surface-alt rounded-xl px-3 py-2.5">{complaint.remarks}</div>
           </div>
 
           {complaint.status === "Completed" && (

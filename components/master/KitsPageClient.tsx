@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useOpenParam } from "@/lib/hooks/useOpenParam";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useMemo, useRef, useState } from "react";
@@ -79,7 +80,7 @@ export function KitsPageClient() {
   return (
     <div>
       <MasterTabs />
-      <h1 className="text-3xl font-normal text-text-primary">Kits</h1>
+      <h1 className="text-3xl font-medium text-text-primary">Kits</h1>
       <p className="text-sm text-text-secondary mt-1">Groups of Master File products — priced from their components, built from their stock</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-6 sm:mt-8">
@@ -111,10 +112,10 @@ export function KitsPageClient() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="w-full min-w-[820px]">
             <thead>
-              <tr className="bg-white/35 text-left text-xs uppercase tracking-wider text-text-muted">
+              <tr className="bg-surface-alt text-left text-xs uppercase tracking-wider text-text-muted">
                 {["SKU", "Kit", "Products", `Price (${currency})`, "Can build", "Status", ""].map((h) => <th key={h} className="px-4 py-3 font-normal">{h}</th>)}
               </tr>
             </thead>
@@ -124,7 +125,7 @@ export function KitsPageClient() {
                   {kits.length === 0 ? (canManage ? "No kits yet — create one with “New kit”, or import a sheet." : "No kits yet.") : "No kits match these filters."}
                 </td></tr>
               ) : rows.map(({ kit, pricing, warnings, canBuild }) => (
-                <tr key={kit.id} className={`border-t border-border/60 text-sm transition-colors ${canManage ? "hover:bg-white/50 cursor-pointer" : ""}`} onClick={() => canManage && setModal({ open: true, kit })}>
+                <tr key={kit.id} className={`border-t border-border/60 text-sm transition-colors ${canManage ? "hover:bg-surface-alt cursor-pointer" : ""}`} onClick={() => canManage && setModal({ open: true, kit })}>
                   <td className="px-4 py-3 font-numeric tabular-nums text-xs text-brand-blue">{kit.sku}</td>
                   <td className="px-4 py-3">
                     <div className="text-text-primary">{kit.name}</div>
@@ -158,7 +159,7 @@ export function KitsPageClient() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       </div>
 
       <KitModal open={modal.open} kit={modal.kit} onClose={() => setModal({ open: false, kit: null })} />

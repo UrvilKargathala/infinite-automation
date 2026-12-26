@@ -49,7 +49,7 @@ export function KanbanColumn({
       ref={setNodeRef}
       className={`group w-[260px] sm:w-72 lg:w-80 shrink-0 min-h-[400px] sm:min-h-[560px] rounded-2xl p-3 transition-colors ${
         isOver
-          ? "bg-[#3A90C315] border-2 border-dashed border-brand-blue"
+          ? "bg-[#1C5FCC15] border-2 border-dashed border-brand-blue"
           : "glass-lane"
       }`}
     >

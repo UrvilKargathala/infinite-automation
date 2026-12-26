@@ -20,7 +20,7 @@ function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onCh
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`w-11 h-6 rounded-full shrink-0 relative transition-colors ${
-        checked ? "bg-brand-gradient" : "bg-text-primary/15"
+        checked ? "bg-brand-blue" : "bg-text-primary/15"
       } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
     >
       <span
@@ -58,7 +58,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-normal text-text-primary">Settings</h1>
+      <h1 className="text-3xl font-medium text-text-primary">Settings</h1>
       <p className="text-sm text-text-secondary mt-1">Your currency, notifications and account</p>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mt-6 sm:mt-8 items-start">
@@ -76,7 +76,7 @@ export default function SettingsPage() {
             <div className="mt-5 divide-y divide-white/70">
               {rows.map(({ key, icon: Icon, label, desc, value, soon }) => (
                 <div key={label} className="flex items-center gap-4 py-3.5 first:pt-0 last:pb-0">
-                  <span className="w-9 h-9 rounded-xl bg-white/60 border border-white/80 flex items-center justify-center shrink-0 text-text-secondary">
+                  <span className="w-9 h-9 rounded-xl bg-surface-alt border border-border flex items-center justify-center shrink-0 text-text-secondary">
                     <Icon size={17} />
                   </span>
                   <div className="flex-1 min-w-0">
@@ -107,7 +107,7 @@ export default function SettingsPage() {
               <div className="mt-3"><RoleBadge role={user.role} /></div>
             </>
           )}
-          <div className="w-full mt-6 pt-5 border-t border-white/70 space-y-2">
+          <div className="w-full mt-6 pt-5 border-t border-border space-y-2">
             <Button variant="secondary" icon={UserRound} onClick={() => router.push("/profile")} className="w-full justify-center">
               Edit profile
             </Button>

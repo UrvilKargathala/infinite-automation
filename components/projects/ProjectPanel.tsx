@@ -1,5 +1,7 @@
 "use client";
 
+import { displayDate } from "@/components/ui/calendar";
+import { pillStyle } from "@/lib/utils/color";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -56,7 +58,7 @@ function highlight(text: string, query: string) {
   const parts = text.split(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
   return parts.map((part, i) =>
     part.toLowerCase() === query.trim().toLowerCase() ? (
-      <mark key={i} className="bg-brand-gradient-tint text-text-primary rounded-sm">{part}</mark>
+      <mark key={i} className="bg-brand-tint text-text-primary rounded-sm">{part}</mark>
     ) : (
       part
     )
@@ -364,7 +366,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
 
   async function handleStageChange(stage: ProjectStage) {
     if (!project || stage === project.stage) return;
-    if (!(await confirmStageMove(stages, project.stage, stage, project.customerName))) return;
+    if (!(await confirmStageMove(stages, project, stage))) return;
     await onSave(project.id, { stage });
     queryClient.invalidateQueries({ queryKey: ["project-history", project.id] });
   }
@@ -437,7 +439,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                 onClick={() => setEditing((v) => !v)}
                 aria-label="Edit details"
                 title="Edit details"
-                className={`w-9 h-9 rounded-full flex items-center justify-center text-text-secondary hover:bg-[#F3F5F7] hover:text-text-primary transition-colors ${editing ? "!bg-brand-gradient-tint !text-brand-blue" : ""}`}
+                className={`w-9 h-9 rounded-full flex items-center justify-center text-text-secondary hover:bg-[#F3F5F7] hover:text-text-primary transition-colors ${editing ? "!bg-brand-tint !text-brand-blue" : ""}`}
               >
                 <Pencil size={16} />
               </button>
@@ -456,7 +458,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
           </div>
 
           {isCancelled ? (
-            <span className="inline-flex items-center gap-1.5 mt-2 text-sm px-3 py-1.5 rounded-full" style={{ backgroundColor: CANCELLED_COLOR + "18", color: CANCELLED_COLOR }}>
+            <span className="inline-flex items-center gap-1.5 mt-2 text-sm px-3 py-1.5 rounded-full" style={pillStyle(CANCELLED_COLOR)}>
               <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: CANCELLED_COLOR }} /> Cancelled
             </span>
           ) : (
@@ -480,7 +482,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
             {customer ? (
               <CustomerFormFields form={customerForm} customer={customer} />
             ) : (
-              <div className="text-sm text-text-muted bg-[#F9FAFB] rounded-xl px-3 py-2.5">No customer is linked to this record.</div>
+              <div className="text-sm text-text-muted bg-surface-alt rounded-xl px-3 py-2.5">No customer is linked to this record.</div>
             )}
             <div className="pt-3 border-t border-border text-xs uppercase tracking-wider text-text-muted">CRM record</div>
             <div>
@@ -544,14 +546,14 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
               </div>
               <div>
                 <div className="text-xs text-text-muted mb-1">Created</div>
-                <div className="text-text-primary">{project.createdAt.slice(0, 10)}</div>
+                <div className="text-text-primary">{displayDate(project.createdAt)}</div>
               </div>
             </div>
 
             {linkedQuote && (
               <div>
                 <div className="text-xs text-text-muted mb-1">Linked quote</div>
-                <div className="flex items-center justify-between bg-[#F9FAFB] rounded-xl px-3 py-2.5">
+                <div className="flex items-center justify-between bg-surface-alt rounded-xl px-3 py-2.5">
                   <span className="text-sm text-text-primary">{linkedQuote.number} — {linkedQuote.client}</span>
                   <Price value={calcQuoteTotal(linkedQuote).grandTotal} currency={linkedQuote.currency} className="text-sm text-brand-blue" />
                 </div>
@@ -562,7 +564,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
 
             <div>
               <div className="text-xs text-text-muted mb-1">Notes</div>
-              <div className="text-sm text-text-primary whitespace-pre-wrap bg-[#F9FAFB] rounded-xl px-3 py-2.5 min-h-[44px]">
+              <div className="text-sm text-text-primary whitespace-pre-wrap bg-surface-alt rounded-xl px-3 py-2.5 min-h-[44px]">
                 {project.notes || <span className="text-text-muted">No notes yet</span>}
               </div>
             </div>
@@ -663,7 +665,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                                   <button
                                     onClick={() => setMenuOpenId((id) => (id === m.id ? null : m.id))}
                                     aria-label="Message options"
-                                    className={`w-6 h-6 rounded-full flex items-center justify-center text-text-muted hover:bg-[#F9FAFB] transition-opacity ${
+                                    className={`w-6 h-6 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-alt transition-opacity ${
                                       menuOpenId === m.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                                     }`}
                                   >
@@ -673,34 +675,34 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                                     <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-dropdown border border-border overflow-hidden z-10 text-left">
                                       <button
                                         onClick={() => { starMutation.mutate({ messageId: m.id, starred: !m.starred }); setMenuOpenId(null); }}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                                       >
                                         <Star size={14} className={m.starred ? "fill-current text-warning" : ""} /> {m.starred ? "Unstar" : "Star"}
                                       </button>
                                       <button
                                         onClick={() => { setReplyingTo(m); setMenuOpenId(null); requestAnimationFrame(() => composerRef.current?.focus()); }}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                                       >
                                         <Reply size={14} /> Reply
                                       </button>
                                       {m.text && (
                                         <button
                                           onClick={() => { navigator.clipboard.writeText(m.text); toast.success("Copied"); setMenuOpenId(null); }}
-                                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                                         >
                                           <Copy size={14} /> Copy
                                         </button>
                                       )}
                                       <button
                                         onClick={() => { setForwardingMsg(m); setMenuOpenId(null); }}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                                       >
                                         <Forward size={14} /> Forward
                                       </button>
                                       {m.userId === myId && (
                                         <button
                                           onClick={() => { setEditingMsgId(m.id); setEditText(m.text); setMenuOpenId(null); }}
-                                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                                         >
                                           <Pencil size={14} /> Edit
                                         </button>
@@ -708,7 +710,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                                       {m.userId === myId && (
                                         <button
                                           onClick={async () => { setMenuOpenId(null); if (await confirmDialog({ title: "Delete this message?", confirmLabel: "Delete", tone: "danger" })) deleteMutation.mutate(m.id); }}
-                                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-[#F9FAFB] transition-colors"
+                                          className="w-full flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-surface-alt transition-colors"
                                         >
                                           <Trash2 size={14} /> Delete
                                         </button>
@@ -720,13 +722,13 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                             </div>
 
                             {m.deleted ? (
-                              <div className="mt-1 text-sm text-text-muted italic bg-[#F9FAFB] rounded-xl px-3 py-2 inline-block">
+                              <div className="mt-1 text-sm text-text-muted italic bg-surface-alt rounded-xl px-3 py-2 inline-block">
                                 This message was deleted
                               </div>
                             ) : (
                               <>
                                 {m.replyToId && (
-                                  <div className="mt-1 mb-1 border-l-2 border-brand-blue bg-[#F9FAFB] rounded px-2 py-1 max-w-full">
+                                  <div className="mt-1 mb-1 border-l-2 border-brand-blue bg-surface-alt rounded px-2 py-1 max-w-full">
                                     <div className="text-[10px] text-brand-blue">{m.replyToFullName ?? "Unknown"}</div>
                                     <div className="text-xs text-text-muted truncate">{m.replyToText || "Attachment"}</div>
                                   </div>
@@ -754,7 +756,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                                       <button
                                         onClick={() => editMutation.mutate({ messageId: m.id, text: editText.trim() })}
                                         disabled={(!editText.trim() && m.attachments.length === 0) || editMutation.isPending}
-                                        className="text-xs text-white bg-brand-gradient rounded-full px-3 py-1 disabled:opacity-40"
+                                        className="text-xs text-white bg-brand-blue rounded-full px-3 py-1 disabled:opacity-40"
                                       >
                                         Save
                                       </button>
@@ -797,7 +799,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                       key={u.id}
                       onMouseDown={(e) => e.preventDefault()} /* keep focus in the message box */
                       onClick={() => insertMention(u.fullName)}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                     >
                       <Avatar name={u.fullName} size="xs" />
                       {u.fullName}
@@ -807,7 +809,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
               )}
 
               {replyingTo && (
-                <div className="flex items-center gap-2 mb-2 bg-[#F9FAFB] border-l-2 border-brand-blue rounded px-2 py-1.5">
+                <div className="flex items-center gap-2 mb-2 bg-surface-alt border-l-2 border-brand-blue rounded px-2 py-1.5">
                   <div className="min-w-0 flex-1">
                     <div className="text-[10px] text-brand-blue">Replying to {replyingTo.fullName}</div>
                     <div className="text-xs text-text-muted truncate">{replyingTo.text || "Attachment"}</div>
@@ -860,7 +862,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                 <button
                   onClick={handleSend}
                   disabled={(!text.trim() && files.pending.length === 0) || files.busy}
-                  className="w-11 h-11 rounded-full bg-brand-gradient flex items-center justify-center text-white shrink-0 shadow-iconBtn disabled:opacity-40 disabled:bg-none disabled:bg-text-primary/10 disabled:text-text-muted"
+                  className="w-11 h-11 rounded-full bg-brand-blue flex items-center justify-center text-white shrink-0 shadow-iconBtn disabled:opacity-40 disabled:bg-none disabled:bg-text-primary/10 disabled:text-text-muted"
                   aria-label="Send"
                 >
                   <Send size={17} />
@@ -876,7 +878,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
           <div className="bg-white w-[320px] max-h-[70vh] rounded-2xl shadow-modal flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
               <span className="text-sm text-text-primary">Forward to...</span>
-              <button onClick={() => setForwardingMsg(null)} aria-label="Close" className="text-text-muted hover:bg-[#F9FAFB] w-7 h-7 rounded-full flex items-center justify-center">
+              <button onClick={() => setForwardingMsg(null)} aria-label="Close" className="text-text-muted hover:bg-surface-alt w-7 h-7 rounded-full flex items-center justify-center">
                 <X size={15} />
               </button>
             </div>
@@ -891,7 +893,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                       key={p.id}
                       onClick={() => forwardMutation.mutate({ targetProjectId: p.id, msg: forwardingMsg })}
                       disabled={forwardMutation.isPending}
-                      className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#F9FAFB] transition-colors text-left disabled:opacity-50"
+                      className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-surface-alt transition-colors text-left disabled:opacity-50"
                     >
                       <Avatar name={p.assigned} size="xs" />
                       <div className="min-w-0">

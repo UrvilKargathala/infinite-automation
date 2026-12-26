@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 const VERTEX = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
 
-// Domain-warped flow field: the coordinates are bent a few times by slow sine waves, then four brand colours
+// Domain-warped flow field: the coordinates are bent a few times by slow sine waves, then four soft blues and greys
 // are blended along the warped field — the same liquid look as a looping gradient video, but rendered live.
 const FRAGMENT = `
 precision highp float;
@@ -23,16 +23,16 @@ void main() {
   float b = 0.5 + 0.5 * sin(p.y * 1.6 - p.x * 0.8 + 2.0 - t * 0.5);
   float c = 0.5 + 0.5 * sin(p.x * 0.9 - p.y * 1.2 + 4.0 + t * 0.4);
 
-  vec3 base   = vec3(0.925, 0.957, 0.980);
-  vec3 blue   = vec3(0.447, 0.690, 0.890);
-  vec3 green  = vec3(0.560, 0.830, 0.600);
-  vec3 teal   = vec3(0.470, 0.870, 0.800);
-  vec3 violet = vec3(0.730, 0.690, 0.950);
+  vec3 base   = vec3(0.957, 0.965, 0.980);
+  vec3 blue   = vec3(0.690, 0.785, 0.945);
+  vec3 mist   = vec3(0.870, 0.900, 0.950);
+  vec3 sky    = vec3(0.780, 0.850, 0.965);
+  vec3 violet = vec3(0.840, 0.850, 0.930);
 
-  vec3 col = mix(blue, green, smoothstep(0.15, 0.85, a));
-  col = mix(col, teal, smoothstep(0.35, 0.9, b) * 0.85);
+  vec3 col = mix(blue, mist, smoothstep(0.15, 0.85, a));
+  col = mix(col, sky, smoothstep(0.35, 0.9, b) * 0.85);
   col = mix(col, violet, smoothstep(0.55, 1.0, c) * 0.6);
-  col = mix(base, col, 0.62);
+  col = mix(base, col, 0.5);
   gl_FragColor = vec4(col, 1.0);
 }`;
 

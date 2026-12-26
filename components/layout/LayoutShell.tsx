@@ -40,7 +40,6 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
   if (!meLoaded) {
     return (
       <>
-        <div className="app-aurora" aria-hidden />
         <div className="min-h-screen flex items-center justify-center" role="status" aria-label="Loading">
           <span className="w-9 h-9 rounded-full border-[3px] border-brand-blue/20 border-t-brand-blue animate-spin" />
         </div>
@@ -61,7 +60,6 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div className="app-aurora" aria-hidden />
       <Sidebar />
       <TopNav />
       <main className={`page-enter transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-[88px]" : "lg:pl-[260px]"}`}>

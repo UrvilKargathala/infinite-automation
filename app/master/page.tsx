@@ -21,7 +21,6 @@ import { Select } from "@/components/ui/Select";
 import { MasterTabs } from "@/components/master/MasterTabs";
 import { StatCard } from "@/components/ui/StatCard";
 import { CountUp } from "@/components/ui/CountUp";
-import { PriceCoverageCard } from "@/components/master/PriceCoverageCard";
 
 function normalizeBrand(raw: string): string {
   let v = raw.trim();
@@ -56,7 +55,6 @@ export default function MasterPage() {
   const [brandFilter, setBrandFilter] = useState("");
   const [catFilter, setCatFilter] = useState("");
   const currency = useCurrency();
-  const tableRef = useRef<HTMLDivElement>(null);
   const [priceFilter, setPriceFilter] = useState<"" | "set" | "missing">("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
@@ -211,7 +209,7 @@ export default function MasterPage() {
   return (
     <div>
       <MasterTabs />
-      <h1 className="text-3xl font-normal text-text-primary">Master File</h1>
+      <h1 className="text-3xl font-medium text-text-primary">Master File</h1>
       <p className="text-sm text-text-secondary mt-1">Product catalog and master data</p>
 
       {/* Stat cards */}
@@ -221,19 +219,8 @@ export default function MasterPage() {
         ))}
       </div>
 
-      <PriceCoverageCard
-        products={products}
-        currency={currency}
-        onShowMissing={(brand) => {
-          setPriceFilter("missing");
-          setBrandFilter(brand ?? "");
-          setCatFilter("");
-          tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }}
-      />
-
       {/* Table card */}
-      <div ref={tableRef} className="glass rounded-3xl overflow-hidden mt-6 scroll-mt-4">
+      <div className="glass rounded-3xl overflow-hidden mt-6">
         {/* Toolbar */}
         <div className="p-3 sm:p-4 border-b border-border flex items-center gap-3 flex-wrap">
           {/* Filters grow to fill their row; the buttons are a separate group so a wrap never strands them mid-gap. */}

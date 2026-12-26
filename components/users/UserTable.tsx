@@ -1,5 +1,7 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
+import { pillStyle } from "@/lib/utils/color";
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
@@ -28,10 +30,10 @@ export function UserTable({ users, onEdit, onDelete, canEdit, canDelete }: Props
 
   return (
     <>
-      <div className="overflow-x-auto">
+      <ScrollArea>
         <table className="w-full min-w-[700px]">
           <thead>
-            <tr className="bg-white/35">
+            <tr className="bg-surface-alt">
               <th className={thClass}>Name</th>
               <th className={thClass}>Email</th>
               <th className={thClass}>Role</th>
@@ -51,7 +53,7 @@ export function UserTable({ users, onEdit, onDelete, canEdit, canDelete }: Props
                 const editable = canEdit(u);
                 const deletable = canDelete(u);
                 return (
-                  <tr key={u.id} className="border-t border-border hover:bg-white/50">
+                  <tr key={u.id} className="border-t border-border hover:bg-surface-alt">
                     <td className={tdClass}>
                       <div className="flex items-center gap-3">
                         <Avatar name={u.fullName} size="sm" />
@@ -65,10 +67,7 @@ export function UserTable({ users, onEdit, onDelete, canEdit, canDelete }: Props
                     <td className={tdClass}>
                       <span
                         className="inline-flex items-center px-2.5 py-1 rounded-full text-xs"
-                        style={{
-                          backgroundColor: (u.status === "Active" ? "#10B981" : "#94A3B8") + "18",
-                          color: u.status === "Active" ? "#10B981" : "#94A3B8",
-                        }}
+                        style={pillStyle(u.status === "Active" ? "#10B981" : "#94A3B8")}
                       >
                         {u.status}
                       </span>
@@ -78,7 +77,7 @@ export function UserTable({ users, onEdit, onDelete, canEdit, canDelete }: Props
                         <button
                           onClick={() => onEdit(u)}
                           disabled={!editable}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-[#F9FAFB] transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors disabled:opacity-30 disabled:pointer-events-none"
                           aria-label="Edit"
                         >
                           <Pencil size={15} />
@@ -86,7 +85,7 @@ export function UserTable({ users, onEdit, onDelete, canEdit, canDelete }: Props
                         <button
                           onClick={() => onDelete(u.id)}
                           disabled={!deletable}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-danger hover:bg-[#F9FAFB] transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-danger hover:bg-surface-alt transition-colors disabled:opacity-30 disabled:pointer-events-none"
                           aria-label="Delete"
                         >
                           <Trash2 size={15} />
@@ -99,7 +98,7 @@ export function UserTable({ users, onEdit, onDelete, canEdit, canDelete }: Props
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
       <Pagination
         page={safePage}
         totalPages={totalPages}
