@@ -343,6 +343,10 @@ Standard Badge component with the role color from the table above. Rounded-full 
 - Pie/donut: `innerRadius={50} outerRadius={85} paddingAngle={3}`.
 
 ### PDF (print view)
+**Quotation** (`lib/utils/quotePdf.ts`): the one exception to the Urbanist rule. Inter Tight 400/500/600, near-black on a `#F2F2F0` page, grey `#77777A` labels, hairline `#C6C6C6` rules. One accent, the logo blue `#1C5FCC`: header rule, quote number, section numbers and the grand total box; section bars use its tint `#E1E9F6`. Project summary (sections with totals) on page 1, running header, page numbers, terms and an acceptance block.
+
+The rules below are for vendor PO PDFs.
+
 - Fonts: `'Urbanist', Arial, sans-serif` for everything, loaded with a Google Fonts link (`family=Urbanist`). Wrap numeric cells and totals in a `<span class="num">` styled `.num { font-family: 'Urbanist', system-ui, sans-serif; font-weight: 400; font-variant-numeric: tabular-nums; }` so columns line up.
 - Header bottom border: **solid `#3A90C3` 3px** (no gradient — print engines unreliable).
 - Section header rows in items table: solid `#3A90C3`, white text.

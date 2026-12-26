@@ -99,15 +99,15 @@ When adding a product to a quote, the picker cascades: user picks **Brand** firs
 - Manage with `editProducts` (Super Admin/Admin); Excel import with `excelImport`. Import is append-only: one row per component (`Kit SKU | Kit Name | Description | Discount % | Product SKU | Product Name | Qty`), components matched by Product SKU (case-insensitive); existing kit SKUs and kits with unknown SKUs are skipped and reported.
 - A product inside a kit can't be deleted (API names the kit; `kit_items.product_id` is ON DELETE RESTRICT).
 - **Kits in quotes = one line.** The quote picker's category dropdown has "Kits (product groups)"; a kit is added as one quote line (`product_id` NULL, `kit_id`, `kit_sku`, `kit_components` JSONB snapshot `[{productId, name, sku, qty}]`) priced at the kit price in the quote's currency (`kitQuoteLine()`). The snapshot is frozen — editing or deleting the kit later never changes an existing quote.
-- PDF prints `Kit Name - KIT-SKU (n PCS)` with an "Includes: 2× X, 1× Y" line; Excel puts the Kit SKU in the SKU column plus a "Kit Contents" column, and import matches an unknown SKU against kit SKUs.
+- PDF prints the kit name with its description, Kit SKU and an "Includes 2× X · 1× Y" line below; Excel puts the Kit SKU in the SKU column plus a "Kit Contents" column, and import matches an unknown SKU against kit SKUs.
 - **Stock goes through components.** Confirming a project reserves, and reorder demand counts, each kit line as component qty × line qty. Both queries use `QUOTE_PRODUCT_LINES` in `lib/inventoryDb.ts` — any new query over quote lines for stock must use it instead of `quote_items`.
 
 ### Quote hierarchy
 - Every quote is broken into user-defined Sections (e.g., "Ground Floor", "First Floor", "Basement", "Outdoor Area").
 - Sections auto-number 1, 2, 3 in order.
 - Items inside a section auto-number as `sectionNumber.itemIndex` (1.1, 1.2, 2.1, 2.2).
-- PDF renders a two-column table (Sr. No. and Description) with dark blue section header rows spanning both columns and item rows below each header.
-- Item description in PDF: `Product Name - SKU (Qty PCS)`.
+- The quote PDF has one template (`printQuote()` in `lib/utils/quotePdf.ts`; look in DESIGN_SYSTEM.md): logo header, then a Sr / Description / Unit price / Qty / Amount table with a numbered heading and total per section, then totals, terms and an acceptance block.
+- Item description in PDF: product name, with the SKU and any discount on a smaller line below.
 
 ### Role permissions (final matrix)
 
