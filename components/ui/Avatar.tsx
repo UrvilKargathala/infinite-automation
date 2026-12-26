@@ -12,8 +12,8 @@ const sizes = {
 } as const;
 
 const AVATAR_COLORS = [
-  "#3A90C3",
-  "#44BE4A",
+  "#1C5FCC",
+  "#0EA5E9",
   "#8B5CF6",
   "#F59E0B",
   "#EF4444",

@@ -76,7 +76,7 @@ export function CustomerPicker({ value, onChange, label = "Customer" }: Props) {
           type="button"
           onClick={handleAddNew}
           disabled={!name.trim() || saving}
-          className="text-sm text-white bg-brand-gradient rounded-lg px-4 py-2 disabled:opacity-40"
+          className="text-sm text-white bg-brand-blue rounded-lg px-4 py-2 disabled:opacity-40"
         >
           Add customer
         </button>

@@ -42,7 +42,7 @@ export function Pagination({ page, totalPages, totalItems, pageSize, onPageChang
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:bg-[#F9FAFB] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:bg-surface-alt disabled:opacity-30 disabled:pointer-events-none transition-colors"
         >
           <ChevronLeft size={16} />
         </button>
@@ -56,7 +56,7 @@ export function Pagination({ page, totalPages, totalItems, pageSize, onPageChang
               className={`w-8 h-8 rounded-lg text-xs font-normal transition-colors ${
                 p === page
                   ? "bg-brand-blue text-white"
-                  : "text-text-secondary hover:bg-[#F9FAFB]"
+                  : "text-text-secondary hover:bg-surface-alt"
               }`}
             >
               <Num>{p}</Num>
@@ -66,7 +66,7 @@ export function Pagination({ page, totalPages, totalItems, pageSize, onPageChang
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:bg-[#F9FAFB] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:bg-surface-alt disabled:opacity-30 disabled:pointer-events-none transition-colors"
         >
           <ChevronRight size={16} />
         </button>

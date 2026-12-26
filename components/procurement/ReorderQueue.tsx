@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
 import { StockLoadError } from "@/components/procurement/StockLoadError";
 import { exportSheet } from "@/lib/utils/tableExport";
 import { useMemo, useState } from "react";
@@ -108,10 +109,10 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <ScrollArea>
           <table className="w-full min-w-[900px]">
             <thead>
-              <tr className="bg-white/35">
+              <tr className="bg-surface-alt">
                 <th className={`${th} w-10`} />
                 <th className={th}>Product</th>
                 <th className={th}>Brand</th>
@@ -141,7 +142,7 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
                 const isSel = product.id in selected;
                 const otherBrand = selBrand !== null && selBrand !== product.brand;
                 return (
-                  <tr key={product.id} className={`border-t border-border ${isSel ? "bg-brand-gradient-tint" : "hover:bg-white/50"}`}>
+                  <tr key={product.id} className={`border-t border-border ${isSel ? "bg-brand-tint" : "hover:bg-surface-alt"}`}>
                     <td className={td}>
                       <input type="checkbox" checked={isSel} disabled={otherBrand} onChange={() => toggle(row)}
                         title={otherBrand ? "One PO per brand — clear the other selection first" : undefined}
@@ -186,7 +187,7 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       </div>
 
       {modalLines && selBrand && (

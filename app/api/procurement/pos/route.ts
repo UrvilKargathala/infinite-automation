@@ -1,3 +1,4 @@
+import { plural } from "@/lib/utils/plural";
 import { NextResponse } from "next/server";
 import { withTransaction, HttpError } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
@@ -75,7 +76,7 @@ export async function POST(req: Request) {
       entityType: "vendor_po",
       entityId: po.id,
       entityName: po.number,
-      summary: `Drafted vendor PO ${po.number} for ${po.brand} — ${po.items.length} product(s), ${units} unit(s)`,
+      summary: `Drafted vendor PO ${po.number} for ${po.brand} — ${plural(po.items.length, "product")}, ${plural(units, "unit")}`,
       changes: { after: { brand: po.brand, vendor: po.vendorName, items: po.items } },
       actor: me,
     });

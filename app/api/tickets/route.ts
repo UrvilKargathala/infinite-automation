@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     const assignees = (await userIdsByName(created.assigned)).filter((id) => id !== me.id);
     await createNotifications(assignees, `${me.fullName} assigned you a new ticket: ${created.subject}`, "#F59E0B", `/tickets?open=${created.id}`);
     const recipients = await sql`SELECT id FROM users WHERE id != ${me.id} AND status = 'Active' AND ticket_alerts = true`;
-    await createNotifications(recipients.map((r) => r.id as number).filter((id) => !assignees.includes(id)), `New ticket: ${created.subject}`, "#3A90C3", `/tickets?open=${created.id}`);
+    await createNotifications(recipients.map((r) => r.id as number).filter((id) => !assignees.includes(id)), `New ticket: ${created.subject}`, "#1C5FCC", `/tickets?open=${created.id}`);
   }
 
   return NextResponse.json(created, { status: 201 });

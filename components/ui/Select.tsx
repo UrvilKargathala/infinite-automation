@@ -105,7 +105,7 @@ export function Select({ value, onChange, label, disabled, title, className, chi
         title={title}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKeyDown}
-        className={`${className ?? DEFAULT_CONTROL} inline-flex items-center justify-between gap-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${open ? "!border-brand-blue" : ""}`}
+        className={`${className ?? DEFAULT_CONTROL} inline-flex align-top items-center justify-between gap-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${open ? "!border-brand-blue" : ""}`}
       >
         {/* Every label stacked in one cell keeps the width steady — like a native select sizing to its longest option. */}
         <span className="grid min-w-0 flex-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { displayDate } from "@/components/ui/calendar";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useState } from "react";
 import Link from "next/link";
@@ -41,7 +42,7 @@ export function ProjectFulfilment({ project }: { project: Project }) {
           <PackageCheck size={18} className="text-success shrink-0" />
           <div className="min-w-0">
             <div className="text-sm text-text-primary">Confirmed · stock reserved</div>
-            <div className="text-xs text-text-muted">{project.confirmedAt.slice(0, 10)}</div>
+            <div className="text-xs text-text-muted">{displayDate(project.confirmedAt)}</div>
           </div>
         </div>
         <Link href={`/crm/${project.id}/order-slip`}>
@@ -62,7 +63,7 @@ export function ProjectFulfilment({ project }: { project: Project }) {
   }
 
   return (
-    <div className="rounded-xl bg-brand-gradient-tint px-3 py-3 flex items-center justify-between gap-3">
+    <div className="rounded-xl bg-brand-tint px-3 py-3 flex items-center justify-between gap-3">
       <div className="text-xs text-text-secondary">Deal agreed? Confirm it to reserve the quote&apos;s items from stock.</div>
       <Button icon={PackageCheck} onClick={handleConfirm} disabled={busy}>
         {busy ? "Confirming…" : "Confirm"}

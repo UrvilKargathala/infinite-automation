@@ -126,7 +126,7 @@ export function TicketsPageClient() {
   return (
     <div>
       <CrmTabs />
-      <h1 className="text-3xl font-normal text-text-primary">CRM Tickets</h1>
+      <h1 className="text-3xl font-medium text-text-primary">CRM Tickets</h1>
       <p className="text-sm text-text-secondary mt-1">Support ticket pipeline — drag cards between statuses</p>
 
       {/* Priority summary cards */}
@@ -148,7 +148,7 @@ export function TicketsPageClient() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => openAdd("Open")}
-              className="w-10 h-10 rounded-full bg-brand-gradient flex items-center justify-center text-white shadow-iconBtn"
+              className="w-10 h-10 rounded-full bg-brand-blue flex items-center justify-center text-white shadow-iconBtn"
               aria-label="Add ticket"
             >
               <Plus size={18} />

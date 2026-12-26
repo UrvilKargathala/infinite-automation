@@ -51,7 +51,7 @@ export function CurrencyPipeline({ quotes, primary }: { quotes: Quote[]; primary
                 className="rounded-2xl glass-tile p-4 transition-transform hover:-translate-y-0.5 flex flex-col"
               >
                 <div className="flex items-center gap-2">
-                  <span className="min-w-[28px] h-7 px-1.5 rounded-full bg-brand-gradient-tint text-brand-blue text-sm flex items-center justify-center">
+                  <span className="min-w-[28px] h-7 px-1.5 rounded-full bg-brand-tint text-brand-blue text-sm flex items-center justify-center">
                     {CURRENCIES[code].symbol}
                   </span>
                   <span className="text-sm text-text-primary">{code}</span>
@@ -63,7 +63,7 @@ export function CurrencyPipeline({ quotes, primary }: { quotes: Quote[]; primary
 
                 <div className="mt-auto pt-4">
                   <div className="flex h-2.5 rounded-full overflow-hidden gap-0.5">
-                    {b.sentValue > 0 && <div className="bg-brand-gradient rounded-full" style={{ width: `${sentPct}%` }} />}
+                    {b.sentValue > 0 && <div className="bg-brand-blue rounded-full" style={{ width: `${sentPct}%` }} />}
                     {b.draftValue > 0 && (
                       <div
                         className="flex-1 rounded-full"

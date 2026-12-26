@@ -64,7 +64,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (updated.assigned !== before.assigned) {
       await notifyAssignee(updated.assigned, me.id, `${me.fullName} assigned you ticket: ${updated.subject}`, "#F59E0B", href);
     } else if (updated.status !== before.status) {
-      await notifyAssignee(updated.assigned, me.id, `${me.fullName} moved ticket "${updated.subject}" to ${updated.status}`, "#3A90C3", href);
+      await notifyAssignee(updated.assigned, me.id, `${me.fullName} moved ticket "${updated.subject}" to ${updated.status}`, "#1C5FCC", href);
     }
   }
 

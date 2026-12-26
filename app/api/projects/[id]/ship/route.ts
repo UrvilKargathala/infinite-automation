@@ -1,3 +1,4 @@
+import { plural } from "@/lib/utils/plural";
 import { NextResponse } from "next/server";
 import { withTransaction, HttpError } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
@@ -66,12 +67,12 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       entityType: "project",
       entityId: id,
       entityName: result.customerName,
-      summary: `Shipped ${result.units} unit(s) for project ${result.customerName}`,
+      summary: `Shipped ${plural(result.units, "unit")} for project ${result.customerName}`,
       metadata: { shipped: requested },
       actor: me,
     });
 
-    await notifyAssignee(result.assigned, me.id, `${me.fullName} shipped ${result.units} unit(s) for ${result.customerName}`, "#10B981", `/crm?open=${id}`);
+    await notifyAssignee(result.assigned, me.id, `${me.fullName} shipped ${plural(result.units, "unit")} for ${result.customerName}`, "#10B981", `/crm?open=${id}`);
 
     return NextResponse.json({ lines: result.lines });
   } catch (err) {

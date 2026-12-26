@@ -35,7 +35,7 @@ export function TopCustomers({ entries, totalCustomers, inactiveCount, currency 
                 </div>
                 <div className="h-1.5 rounded-full bg-surface-alt mt-1.5 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-brand-gradient"
+                    className="h-full rounded-full bg-brand-blue"
                     style={{ width: `${Math.max(6, (revenue / maxRevenue) * 100)}%` }}
                   />
                 </div>

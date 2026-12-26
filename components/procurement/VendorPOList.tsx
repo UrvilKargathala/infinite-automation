@@ -1,5 +1,6 @@
 "use client";
 
+import { displayDate } from "@/components/ui/calendar";
 import { exportSheet } from "@/lib/utils/tableExport";
 import { confirmDialog, type ConfirmOptions } from "@/components/ui/ConfirmDialog";
 import { useState } from "react";
@@ -152,14 +153,14 @@ export function VendorPOList({ highlightId }: { highlightId?: number | null }) {
                 const waited = waitingDays(po);
                 const late = waited != null && waited >= LATE_DAYS;
                 return (
-                  <tr key={po.id} className={`border-b border-border/40 last:border-0 ${po.id === highlightId ? "bg-brand-gradient-tint" : ""}`}>
+                  <tr key={po.id} className={`border-b border-border/40 last:border-0 ${po.id === highlightId ? "bg-brand-tint" : ""}`}>
                     <td className={`${td} font-numeric text-brand-blue whitespace-nowrap`}>{po.number}</td>
                     <td className={td}>
                       <div className="text-text-primary">{po.vendorName}</div>
                       {po.vendorName !== po.brand && <div className="text-xs text-text-muted">{po.brand}</div>}
                     </td>
                     <td className={`${td} max-w-[220px]`}>
-                      <div className="text-text-primary"><Num>{po.items.length}</Num> product(s) · <Num>{ordered}</Num> unit(s)</div>
+                      <div className="text-text-primary"><Num>{po.items.length}</Num> {po.items.length === 1 ? "product" : "products"} · <Num>{ordered}</Num> {ordered === 1 ? "unit" : "units"}</div>
                       <div className="text-xs text-text-muted truncate">
                         {po.items.map((i) => `${nameOf.get(i.productId) ?? "#" + i.productId} ×${i.qtyOrdered}`).join(", ")}
                       </div>
@@ -182,7 +183,7 @@ export function VendorPOList({ highlightId }: { highlightId?: number | null }) {
                         </div>
                       )}
                     </td>
-                    <td className={`${td} text-text-muted whitespace-nowrap`}>{po.createdAt.slice(0, 10)}</td>
+                    <td className={`${td} text-text-muted whitespace-nowrap`}>{displayDate(po.createdAt)}</td>
                     <td className={`${td} ${stickyCell} text-right pl-4`}>
                       <POActions
                         po={po} received={received} busy={busyId === po.id}

@@ -43,7 +43,7 @@ export default function UsersPage() {
   if (!can(currentRole, "viewUsers")) {
     return (
       <div>
-        <h1 className="text-3xl font-normal text-text-primary">User Management</h1>
+        <h1 className="text-3xl font-medium text-text-primary">User Management</h1>
         <div className="mt-8 glass rounded-3xl p-12 text-center text-text-secondary">
           You don&apos;t have permission to view this page.
         </div>
@@ -111,7 +111,7 @@ export default function UsersPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-normal text-text-primary">User Management</h1>
+      <h1 className="text-3xl font-medium text-text-primary">User Management</h1>
       <p className="text-sm text-text-secondary mt-1">Manage users and role-based access</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-6 sm:mt-8">

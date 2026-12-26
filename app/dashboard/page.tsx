@@ -64,7 +64,7 @@ export default function DashboardPage() {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-light text-text-primary">
+          <h1 className="text-3xl font-medium text-text-primary">
             {greeting()}{firstName ? `, ${firstName}` : ""}
           </h1>
           <p className="text-sm text-text-secondary mt-1">Here&apos;s what&apos;s moving across CRM, complaints and quotes.</p>

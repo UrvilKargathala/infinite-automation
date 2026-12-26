@@ -31,7 +31,7 @@ export function ProcurementSummary({ pos, activeView, onStockView, onOpenPOs }: 
   }
   const waiting = pos.filter((p) => p.status === "Issued" || p.status === "Partially Received").length;
 
-  const hint = "text-xs text-text-muted mt-1 transition-colors group-hover:text-white/80";
+  const hint = "text-xs text-text-muted mt-1";
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
       <StatCard label="Out of stock" value={out} icon={PackageX} valueClass={out ? "text-danger" : undefined}

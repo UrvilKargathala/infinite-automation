@@ -16,7 +16,7 @@ export function PendingAttachments({ pending, uploading, onRemove }: {
         const kind = attachmentKind(f);
         const meta = KIND_META[kind];
         return (
-          <div key={f.url} className="flex items-center gap-2 max-w-[220px] bg-[#F9FAFB] border border-border rounded-xl pl-1.5 pr-1 py-1">
+          <div key={f.url} className="flex items-center gap-2 max-w-[220px] bg-surface-alt border border-border rounded-xl pl-1.5 pr-1 py-1">
             {kind === "image" ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={f.url} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
@@ -34,7 +34,7 @@ export function PendingAttachments({ pending, uploading, onRemove }: {
         );
       })}
       {uploading.map((f) => (
-        <div key={f.id} className="flex items-center gap-2 max-w-[220px] bg-[#F9FAFB] border border-dashed border-border rounded-xl px-2 py-1.5">
+        <div key={f.id} className="flex items-center gap-2 max-w-[220px] bg-surface-alt border border-dashed border-border rounded-xl px-2 py-1.5">
           <Loader2 size={15} className="animate-spin text-brand-blue shrink-0" />
           <span className="min-w-0">
             <span className="block text-xs text-text-secondary truncate">{f.name}</span>

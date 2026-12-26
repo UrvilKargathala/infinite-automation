@@ -1,9 +1,11 @@
 "use client";
 
+import { displayDate } from "@/components/ui/calendar";
 import { useDraggable } from "@dnd-kit/core";
-import { Clock, FileText, Hourglass, Lock, MapPin, MessageCircle, Phone, Ruler, StickyNote } from "lucide-react";
+import { Clock, FileText, Hourglass, Lock, LockOpen, MapPin, MessageCircle, Phone, Ruler, StickyNote } from "lucide-react";
 import { useCustomerStore } from "@/lib/store/useCustomerStore";
 import { usePipelineStages } from "@/lib/hooks/usePipelineStages";
+import { isUnconfirmed } from "@/lib/utils/pipeline";
 import { FOLLOW_UP_MIN_DAYS, FOLLOW_UP_RED_DAYS, projectIdleDays } from "@/lib/utils/dashboardMetrics";
 import { Avatar } from "@/components/ui/Avatar";
 import { useProjectUnread } from "@/lib/hooks/useProjectUnread";
@@ -33,7 +35,7 @@ export function ProjectCard({ project, onClick }: { project: Project; onClick: (
       }
     : undefined;
 
-  const lastChangeDate = project.lastStageChange ? project.lastStageChange.slice(0, 10) : "";
+  const lastChangeDate = displayDate(project.lastStageChange);
   const daysInStage = project.lastStageChange
     ? Math.max(0, Math.floor((Date.now() - new Date(project.lastStageChange).getTime()) / 86_400_000))
     : null;
@@ -69,8 +71,13 @@ export function ProjectCard({ project, onClick }: { project: Project; onClick: (
         )}
         {customer?.segment && <span className="truncate">· {customer.segment}</span>}
         {project.confirmedAt && (
-          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-success/15 px-1.5 py-0.5 text-success shrink-0" title={`Confirmed ${project.confirmedAt.slice(0, 10)} — stock reserved`}>
+          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-success/15 px-1.5 py-0.5 text-success shrink-0" title={`Confirmed ${displayDate(project.confirmedAt)} — stock reserved`}>
             <Lock size={10} /> Confirmed
+          </span>
+        )}
+        {isUnconfirmed(stages, project) && (
+          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-warning/15 px-1.5 py-0.5 text-warning shrink-0" title="Past Confirm Order, but the deal isn't confirmed — no stock is reserved">
+            <LockOpen size={10} /> Not confirmed
           </span>
         )}
       </div>
@@ -105,7 +112,7 @@ export function ProjectCard({ project, onClick }: { project: Project; onClick: (
       {/* Linked quote: number, status, value */}
       <div className="mt-3">
         {quote ? (
-          <div className="flex items-center gap-2 rounded-xl bg-brand-gradient-tint px-2.5 py-1.5 text-xs">
+          <div className="flex items-center gap-2 rounded-xl bg-brand-tint px-2.5 py-1.5 text-xs">
             <FileText size={12} className="shrink-0 text-brand-blue" />
             <span className="text-brand-blue truncate">{quote.number}</span>
             <span className={`rounded-full px-1.5 py-0.5 text-[10px] shrink-0 ${quoteTone[quote.status] ?? ""}`}>{quote.status}</span>
@@ -139,7 +146,7 @@ export function ProjectCard({ project, onClick }: { project: Project; onClick: (
         )}
         {unread > 0 && (
           <span
-            className="ml-2 inline-flex items-center gap-1 rounded-full bg-brand-gradient text-white text-[11px] px-2 py-0.5 shadow-iconBtn shrink-0"
+            className="ml-2 inline-flex items-center gap-1 rounded-full bg-brand-blue text-white text-[11px] px-2 py-0.5 shadow-iconBtn shrink-0"
             title={`${unread} unread message${unread === 1 ? "" : "s"}`}
           >
             <MessageCircle size={11} /> <span className="font-numeric tabular-nums">{unread}</span>

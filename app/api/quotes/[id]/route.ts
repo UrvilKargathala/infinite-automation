@@ -1,3 +1,4 @@
+import { plural } from "@/lib/utils/plural";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { assembleQuotes, replaceQuoteSections } from "@/lib/quotesDb";
@@ -18,7 +19,7 @@ function describeSectionChanges(before: Section[], after: Section[]): string[] {
   after.forEach((sec, i) => {
     const prev = beforeByName.get(sec.name);
     if (!prev) {
-      lines.push(`Section ${i + 1} (${sec.name || "Untitled"}): new section with ${sec.items.length} item(s)`);
+      lines.push(`Section ${i + 1} (${sec.name || "Untitled"}): new section with ${plural(sec.items.length, "item")}`);
       return;
     }
     const prevIds = new Set(prev.items.map((it) => it.id));
@@ -29,7 +30,7 @@ function describeSectionChanges(before: Section[], after: Section[]): string[] {
     for (const it of removed) lines.push(`Section ${i + 1} (${sec.name || "Untitled"}): removed item ${it.name} x ${it.qty}`);
   });
   before.forEach((sec) => {
-    if (!afterByName.has(sec.name)) lines.push(`Removed section ${sec.name || "Untitled"} (${sec.items.length} item(s))`);
+    if (!afterByName.has(sec.name)) lines.push(`Removed section ${sec.name || "Untitled"} (${plural(sec.items.length, "item")})`);
   });
 
   return lines;

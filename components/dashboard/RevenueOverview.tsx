@@ -1,7 +1,7 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Price } from "@/components/ui/Price";
 import { Num } from "@/components/ui/Num";
-import { AXIS_TEXT, AXIS_NUM, hatchPattern, brandGradient, ChartTooltipBox, LegendSwatch } from "./chartBits";
+import { AXIS_TEXT, AXIS_NUM, hatchPattern, ChartTooltipBox, LegendSwatch } from "./chartBits";
 import { formatCompact, type CurrencyCode } from "@/lib/utils/currency";
 
 interface Point { month: string; quotes: number; revenue: number; pipeline: number }
@@ -19,7 +19,7 @@ function RevenueTooltip({ active, payload, label, currency = "INR" }: { active?:
   );
 }
 
-/** Hero chart — accepted revenue (solid gradient) next to open pipeline (hatched), last 6 months, for quotes in the user's currency. */
+/** Hero chart — accepted revenue (solid blue) next to open pipeline (hatched), last 6 months, for quotes in the user's currency. */
 export function RevenueOverview({ data, currency }: { data: Point[]; currency: CurrencyCode }) {
   const accepted = Math.round(data.reduce((s, d) => s + d.revenue, 0));
   const pipeline = Math.round(data.reduce((s, d) => s + d.pipeline, 0));
@@ -52,14 +52,13 @@ export function RevenueOverview({ data, currency }: { data: Point[]; currency: C
         <ResponsiveContainer width="100%" height={240}>
           <BarChart data={data} barGap={4} barCategoryGap="18%">
             <defs>
-              {brandGradient("revAccepted")}
               {hatchPattern("revPipeline")}
             </defs>
             <CartesianGrid vertical={false} stroke="#EEF2F6" />
             <XAxis dataKey="month" tick={AXIS_TEXT} axisLine={false} tickLine={false} />
             <YAxis tick={AXIS_NUM} axisLine={false} tickLine={false} tickFormatter={(v: number) => formatCompact(v, currency)} width={44} />
-            <Tooltip content={<RevenueTooltip currency={currency} />} cursor={{ fill: "#3A90C30D", radius: 12 }} />
-            <Bar dataKey="revenue" name="Accepted" fill="url(#revAccepted)" radius={10} maxBarSize={36} />
+            <Tooltip content={<RevenueTooltip currency={currency} />} cursor={{ fill: "#1C5FCC0D", radius: 12 }} />
+            <Bar dataKey="revenue" name="Accepted" fill="#1C5FCC" radius={10} maxBarSize={36} />
             <Bar dataKey="pipeline" name="Pipeline" fill="url(#revPipeline)" radius={10} maxBarSize={36} />
           </BarChart>
         </ResponsiveContainer>

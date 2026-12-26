@@ -26,8 +26,7 @@ export function ProfileHero({ user }: { user: { id: number; fullName: string; em
 
   return (
     <div className="glass rounded-3xl overflow-hidden">
-      <div className="h-28 sm:h-32 bg-sidebar-gradient relative">
-        <div className="absolute inset-0 opacity-40 bg-[radial-gradient(60%_120%_at_85%_0%,rgba(68,190,74,0.5),transparent_60%)]" />
+      <div className="h-28 sm:h-32 bg-brand-blue relative">
       </div>
       <div className="px-5 sm:px-8 pb-6">
         {/* Only the avatar overlaps the banner; name and stats sit on the light card for contrast. */}
@@ -52,7 +51,7 @@ export function ProfileHero({ user }: { user: { id: number; fullName: string; em
               <Link key={label} href={href} className="glass-tile rounded-2xl px-3 py-3 sm:px-4 hover:-translate-y-0.5 transition-transform">
                 <div className="flex items-center justify-between gap-2">
                   <Num className="text-2xl text-text-primary">{value}</Num>
-                  <span className="w-8 h-8 rounded-lg bg-brand-gradient-tint text-brand-blue flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-lg bg-brand-tint text-brand-blue flex items-center justify-center shrink-0">
                     <Icon size={16} />
                   </span>
                 </div>

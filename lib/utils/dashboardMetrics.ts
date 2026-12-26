@@ -1,5 +1,5 @@
 import type { Quote, Customer, CustomerSegment, Complaint, PipelineStage, Project } from "@/types";
-import { CANCELLED, stagePhase } from "@/lib/utils/pipeline";
+import { CANCELLED, isUnconfirmed, stagePhase } from "@/lib/utils/pipeline";
 import { calcQuoteTotal } from "@/lib/utils/quote";
 
 export function inMonth(dateStr: string, month: number, year: number): boolean {
@@ -167,5 +167,6 @@ export function computeConversion(projects: Project[], stages: PipelineStage[]) 
     return p.confirmedAt == null && (ph === "inquiry" || ph === "preSale");
   }).length;
   const total = projects.length;
-  return { converted, presale, total, rate: total ? (converted / total) * 100 : 0 };
+  const unconfirmed = projects.filter((p) => isUnconfirmed(stages, p)).length;
+  return { converted, presale, unconfirmed, total, rate: total ? (converted / total) * 100 : 0 };
 }

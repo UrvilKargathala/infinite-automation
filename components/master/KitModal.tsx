@@ -88,7 +88,7 @@ export function KitModal({ open, onClose, kit }: { open: boolean; onClose: () =>
           <KitComponentsEditor items={f.items} onChange={(items) => set("items", items)} currency={currency} />
         </div>
 
-        <div className="rounded-2xl bg-[#F9FAFB] border border-border p-4 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4 items-center">
+        <div className="rounded-2xl bg-surface-alt border border-border p-4 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4 items-center">
           <div className="space-y-1 text-sm">
             <div className="flex justify-between gap-6 text-text-secondary"><span>Components total</span><Price value={pricing.componentsTotal} currency={currency} /></div>
             <div className="flex items-center justify-between gap-6 text-text-secondary">

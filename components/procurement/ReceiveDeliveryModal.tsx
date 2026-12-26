@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/utils/plural";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -49,7 +50,7 @@ export function ReceiveDeliveryModal({ po, products, onClose }: { po: VendorPO; 
       queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY }),
     ]);
     setSaving(false);
-    toast.success(`${units} unit(s) received — ${(body as VendorPO).status}`);
+    toast.success(`${plural(units, "unit")} received — ${(body as VendorPO).status}`);
     onClose();
   }
 
@@ -62,7 +63,7 @@ export function ReceiveDeliveryModal({ po, products, onClose }: { po: VendorPO; 
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSave} disabled={saving || !valid || units === 0}>{saving ? "Saving…" : <span>Receive <Num>{units}</Num> unit(s)</span>}</Button>
+          <Button onClick={handleSave} disabled={saving || !valid || units === 0}>{saving ? "Saving…" : <span>Receive <Num>{units}</Num> {units === 1 ? "unit" : "units"}</span>}</Button>
         </>
       }
     >

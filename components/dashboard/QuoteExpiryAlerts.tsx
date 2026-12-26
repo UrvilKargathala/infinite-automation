@@ -30,7 +30,7 @@ export function QuoteExpiryAlerts({ quotes }: { quotes: Quote[] }) {
   }
 
   const row = (q: Quote, right: React.ReactNode, color: string, Icon: typeof Clock) => (
-    <div key={q.id} className="flex items-center gap-3 p-2 -mx-2 rounded-xl hover:bg-white/50 transition-colors">
+    <div key={q.id} className="flex items-center gap-3 p-2 -mx-2 rounded-xl hover:bg-surface-alt transition-colors">
       <Icon size={16} className="shrink-0" style={{ color }} />
       <Link href="/quote" className="min-w-0 flex-1">
         <div className="text-sm text-text-primary truncate">{q.client}</div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { pillStyle } from "@/lib/utils/color";
 import { Modal } from "@/components/ui/Modal";
 import { Avatar } from "@/components/ui/Avatar";
 import { RoleBadge } from "@/components/users/RoleBadge";
@@ -37,10 +38,10 @@ export function AuditDetailModal({ log, onClose }: { log: AuditLog | null; onClo
               <RoleBadge role={log.userRole} />
             </div>
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-full" style={{ backgroundColor: moduleColor + "18", color: moduleColor }}>
+          <span className="text-xs px-2.5 py-1 rounded-full" style={pillStyle(moduleColor)}>
             {log.module}
           </span>
-          <span className="text-xs px-2.5 py-1 rounded-full flex items-center gap-1" style={{ backgroundColor: action.color + "18", color: action.color }}>
+          <span className="text-xs px-2.5 py-1 rounded-full flex items-center gap-1" style={pillStyle(action.color)}>
             <action.icon size={12} /> {action.label}
           </span>
           <span className="text-xs text-text-muted ml-auto">{formatFullTimestamp(log.timestamp)}</span>

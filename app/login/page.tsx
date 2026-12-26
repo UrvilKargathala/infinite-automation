@@ -42,17 +42,16 @@ export default function LoginPage() {
     <div className="min-h-screen flex">
       {/* Left — sign-in form */}
       <div className="flex-1 relative flex items-center justify-center px-6 py-12 overflow-hidden">
-        <div className="app-aurora" aria-hidden />
         <div className="w-full max-w-sm glass rounded-[28px] p-8">
           <div className="flex items-center gap-3 mb-10">
             <Image src="/logo.png" alt="Infinite Automation" width={44} height={44} className="rounded-xl" />
             <div>
-              <h1 className="text-xl font-normal text-text-primary leading-tight">Infinite Automation</h1>
+              <h1 className="text-xl font-medium text-text-primary leading-tight">Infinite Automation</h1>
               <p className="text-xs text-text-muted">Operations Dashboard</p>
             </div>
           </div>
 
-          <h2 className="text-2xl font-light text-text-primary mb-1">Welcome back</h2>
+          <h2 className="text-2xl font-medium text-text-primary mb-1">Welcome back</h2>
           <p className="text-sm text-text-secondary mb-8">Sign in to your account</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -82,11 +81,11 @@ export default function LoginPage() {
       {/* Right — image panel */}
       <div className="hidden lg:flex flex-1 relative overflow-hidden">
         <Image src="/login-bg.jpg" alt="Smart home automation" fill className="object-cover" priority />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(135deg, #3A90C3CC 0%, #44BE4ACC 100%)" }} />
+        <div className="absolute inset-0 bg-brand-blue/80" />
         <div className="relative z-10 flex flex-col items-center justify-center w-full text-center text-white px-12">
-          <div className="flex flex-col items-center rounded-[28px] bg-white/10 border border-white/25 backdrop-blur-xl px-10 py-10 shadow-sidebar">
+          <div className="flex flex-col items-center rounded-[28px] bg-white/10 border border-white/25 backdrop-blur-xl px-10 py-10">
             <Image src="/logo.png" alt="" width={72} height={72} className="mb-6 rounded-2xl shadow-lg" />
-            <h2 className="text-3xl font-light mb-3">Smart Automation</h2>
+            <h2 className="text-3xl font-medium mb-3">Smart Automation</h2>
             <p className="text-sm opacity-80 max-w-xs leading-relaxed">
               Building intelligent homes and commercial spaces across Australia
             </p>

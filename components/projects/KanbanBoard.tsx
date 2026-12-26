@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useState, useEffect, useId } from "react";
 import { DndContext, DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { Plus } from "lucide-react";
@@ -70,7 +71,7 @@ export function KanbanBoard({
     return (
       <div className="flex gap-4 overflow-x-auto pb-2 scroll-hover">
         {columns.map((c) => (
-          <div key={c.name} className={`${COLUMN} p-3 bg-white/40 border border-white/70`} />
+          <div key={c.name} className={`${COLUMN} p-3 bg-surface-alt border border-border`} />
         ))}
       </div>
     );
@@ -82,7 +83,7 @@ export function KanbanBoard({
 
   return (
     <DndContext id={dndId} sensors={sensors} onDragEnd={handleDragEnd}>
-      <div className="flex gap-4 overflow-x-auto pb-2 scroll-hover">
+      <ScrollArea arrows className="flex gap-4 pb-2">
         {columns.map((c) => (
           <KanbanColumn
             key={c.name}
@@ -99,7 +100,7 @@ export function KanbanBoard({
         ))}
         {!filtering && <button
           onClick={onAddStage}
-          className={`w-[200px] sm:w-56 shrink-0 min-h-[400px] sm:min-h-[560px] rounded-2xl border-2 border-dashed border-white/80 bg-white/20 hover:bg-white/40 text-text-secondary hover:text-brand-blue transition-colors flex flex-col items-center justify-center gap-2`}
+          className={`w-[200px] sm:w-56 shrink-0 min-h-[400px] sm:min-h-[560px] rounded-2xl border-2 border-dashed border-border bg-white/20 hover:bg-white/40 text-text-secondary hover:text-brand-blue transition-colors flex flex-col items-center justify-center gap-2`}
         >
           <span className="w-10 h-10 rounded-xl bg-white/70 flex items-center justify-center">
             <Plus size={18} />
@@ -107,7 +108,7 @@ export function KanbanBoard({
           <span className="text-sm">Add stage</span>
           <span className="text-xs text-text-muted px-6 text-center">Add your own column to the pipeline</span>
         </button>}
-      </div>
+      </ScrollArea>
     </DndContext>
   );
 }

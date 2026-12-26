@@ -1,17 +1,18 @@
 "use client";
 
+import { pillStyle } from "@/lib/utils/color";
 import { useEffect, useState } from "react";
 import { X, Mail, Phone, MapPin, Layers, FileText } from "lucide-react";
 import type { Customer, CustomerSegment } from "@/types";
 import { SkeletonList } from "@/components/ui/Skeleton";
 
 const segmentColors: Record<CustomerSegment, string> = {
-  Residential: "#3A90C3",
+  Residential: "#1C5FCC",
   Hospitality: "#8B5CF6",
   "Government / Council": "#64748B",
   Retail: "#F59E0B",
   "Healthcare / Aged Care": "#EF4444",
-  Industrial: "#44BE4A",
+  Industrial: "#10B981",
 };
 
 interface LinkedData extends Customer {
@@ -46,14 +47,14 @@ export function CustomerDetailPanel({ customerId, onClose }: { customerId: numbe
 
   if (customerId == null) return null;
 
-  const rowClass = "flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-[#F9FAFB]";
+  const rowClass = "flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-surface-alt";
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm" onClick={onClose}>
       <div className="bg-white w-full sm:w-[420px] h-full shadow-modal flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 py-4 border-b border-border shrink-0 flex items-center justify-between">
           <span className="text-sm text-text-primary">Customer</span>
-          <button onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:bg-[#F9FAFB]">
+          <button onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-alt">
             <X size={16} />
           </button>
         </div>
@@ -66,7 +67,7 @@ export function CustomerDetailPanel({ customerId, onClose }: { customerId: numbe
               <div className="text-lg text-text-primary">{data.name}</div>
               <span
                 className="inline-flex items-center px-2.5 py-1 rounded-full text-xs mt-2"
-                style={{ backgroundColor: segmentColors[data.segment] + "18", color: segmentColors[data.segment] }}
+                style={pillStyle(segmentColors[data.segment])}
               >
                 {data.segment}
               </span>
@@ -94,15 +95,15 @@ export function CustomerDetailPanel({ customerId, onClose }: { customerId: numbe
 
             <div>
               <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-text-muted mb-2">
-                <Layers size={12} /> Projects ({data.projects.length})
+                <Layers size={12} /> CRM records ({data.projects.length})
               </div>
               <div className="space-y-1.5">
                 {data.projects.length === 0 ? (
-                  <div className="text-xs text-text-muted py-2">No projects yet</div>
+                  <div className="text-xs text-text-muted py-2">No CRM records yet</div>
                 ) : (
                   data.projects.map((p) => (
                     <div key={p.id} className={rowClass}>
-                      <span className="text-sm text-text-primary truncate">{p.siteAddress || "—"}</span>
+                      <span className="text-sm text-text-primary truncate">{p.siteAddress || `CRM record #${String(p.id).padStart(4, "0")}`}</span>
                       <span className="text-xs text-text-muted shrink-0">{p.stage}</span>
                     </div>
                   ))

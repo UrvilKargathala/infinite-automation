@@ -97,7 +97,7 @@ export function ProjectsPageClient() {
   async function moveStage(id: number, stage: ProjectStage) {
     const p = projects.find((x) => x.id === id);
     if (!p || p.stage === stage) return;
-    if (!(await confirmStageMove(stages, p.stage, stage, p.customerName))) return;
+    if (!(await confirmStageMove(stages, p, stage))) return;
     await updateStage(id, stage);
   }
 
@@ -164,7 +164,7 @@ export function ProjectsPageClient() {
       <CrmTabs />
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-3xl font-normal text-text-primary">CRM</h1>
+          <h1 className="text-3xl font-medium text-text-primary">CRM</h1>
           <p className="text-sm text-text-secondary mt-1">Inquiry to install — drag cards between stages</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -232,14 +232,14 @@ export function ProjectsPageClient() {
               type="checkbox"
               checked={showCancelled}
               onChange={(e) => setShowCancelled(e.target.checked)}
-              className="w-4 h-4 rounded border-border text-brand-blue focus:ring-brand-blue accent-[#3A90C3]"
+              className="w-4 h-4 rounded border-border text-brand-blue focus:ring-brand-blue accent-[#1C5FCC]"
             />
             Show cancelled
           </label>
           <button
             onClick={() => setStaleOnly((v) => !v)}
             aria-pressed={staleOnly}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm border transition-colors ${staleOnly ? "bg-warning text-white border-warning" : "bg-warning/10 text-warning border-warning/30 hover:bg-warning/20"}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm border transition-colors ${staleOnly ? "bg-warning/25 text-warning border-warning" : "bg-warning/10 text-warning border-warning/30 hover:bg-warning/20"}`}
           >
             <Hourglass size={14} /> Needs follow-up <Num>{staleCount}</Num>
           </button>

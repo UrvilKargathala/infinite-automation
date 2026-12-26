@@ -1,3 +1,4 @@
+import { plural } from "@/lib/utils/plural";
 import { NextResponse } from "next/server";
 import { withTransaction, HttpError } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
@@ -74,7 +75,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
       entityType: "project",
       entityId: result.project.id,
       entityName: result.project.customerName,
-      summary: `Confirmed project ${result.project.customerName} — reserved ${result.units} unit(s) across ${result.lines} product(s) from quote ${result.quoteNumber}`,
+      summary: `Confirmed project ${result.project.customerName} — reserved ${plural(result.units, "unit")} across ${plural(result.lines, "product")} from quote ${result.quoteNumber}`,
       changes: { before: { confirmed: false }, after: { confirmed: true, quote: result.quoteNumber } },
       actor: me,
     });
@@ -93,7 +94,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
 
     // The quote went Accepted here (not on the Quote page), so send the same quote alert, and tell the assignee.
     if (result.project.quoteId) await notifyQuoteStatus({ id: result.project.quoteId, number: result.quoteNumber }, "Accepted", me.id);
-    await notifyAssignee(result.project.assigned, me.id, `${me.fullName} confirmed ${result.project.customerName} — ${result.units} unit(s) reserved`, "#10B981", `/crm?open=${result.project.id}`);
+    await notifyAssignee(result.project.assigned, me.id, `${me.fullName} confirmed ${result.project.customerName} — ${plural(result.units, "unit")} reserved`, "#10B981", `/crm?open=${result.project.id}`);
 
     return NextResponse.json(result.project);
   } catch (err) {

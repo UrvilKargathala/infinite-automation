@@ -1,5 +1,6 @@
 "use client";
 
+import { pillStyle } from "@/lib/utils/color";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ const statuses: TicketStatus[] = ["Open", "In Progress", "On Hold", "Resolved", 
 
 const priorityColors: Record<TicketPriority, string> = {
   Low: "#64748B",
-  Medium: "#3A90C3",
+  Medium: "#1C5FCC",
   High: "#F59E0B",
   Urgent: "#EF4444",
 };
@@ -50,7 +51,7 @@ function highlight(text: string, query: string) {
   const parts = text.split(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
   return parts.map((part, i) =>
     part.toLowerCase() === query.trim().toLowerCase() ? (
-      <mark key={i} className="bg-brand-gradient-tint text-text-primary rounded-sm">{part}</mark>
+      <mark key={i} className="bg-brand-tint text-text-primary rounded-sm">{part}</mark>
     ) : (
       part
     )
@@ -330,7 +331,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                 <button
                   onClick={() => setSearchOpen((v) => { if (v) setSearchQuery(""); return !v; })}
                   aria-label="Search chat"
-                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${searchOpen ? "bg-brand-gradient-tint text-brand-blue" : "text-text-muted hover:bg-[#F9FAFB]"}`}
+                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${searchOpen ? "bg-brand-tint text-brand-blue" : "text-text-muted hover:bg-surface-alt"}`}
                 >
                   <Search size={15} />
                 </button>
@@ -338,21 +339,21 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
               <button
                 onClick={() => setEditing((v) => !v)}
                 aria-label="Edit ticket"
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${editing ? "bg-brand-gradient-tint text-brand-blue" : "text-text-muted hover:bg-[#F9FAFB]"}`}
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${editing ? "bg-brand-tint text-brand-blue" : "text-text-muted hover:bg-surface-alt"}`}
               >
                 <Pencil size={15} />
               </button>
               <button
                 onClick={async () => { if (await confirmDialog({ title: "Delete this ticket?", message: "This can't be undone.", confirmLabel: "Delete", tone: "danger" })) { onDelete(ticket.id); onClose(); } }}
                 aria-label="Delete ticket"
-                className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-danger hover:bg-[#F9FAFB] transition-colors"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-danger hover:bg-surface-alt transition-colors"
               >
                 <Trash2 size={15} />
               </button>
               <button
                 onClick={onClose}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:bg-[#F9FAFB] transition-colors"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-alt transition-colors"
               >
                 <X size={16} />
               </button>
@@ -438,7 +439,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
               <ChatBackdrop />
             <div ref={listRef} className="absolute inset-0 overflow-y-auto px-4 py-4 space-y-4">
               <div className="flex items-center justify-center gap-2 text-xs text-text-muted">
-                <span className="px-2 py-1 rounded-full" style={{ backgroundColor: priorityColor + "18", color: priorityColor }}>
+                <span className="px-2 py-1 rounded-full" style={pillStyle(priorityColor)}>
                   {ticket.priority}
                 </span>
                 <span>·</span>
@@ -473,7 +474,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                                 <button
                                   onClick={() => setMenuOpenId((id) => (id === m.id ? null : m.id))}
                                   aria-label="Message options"
-                                  className={`w-6 h-6 rounded-full flex items-center justify-center text-text-muted hover:bg-[#F9FAFB] transition-opacity ${
+                                  className={`w-6 h-6 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-alt transition-opacity ${
                                     menuOpenId === m.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                                   }`}
                                 >
@@ -483,28 +484,28 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                                   <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-dropdown border border-border overflow-hidden z-10 text-left">
                                     <button
                                       onClick={() => { setReplyingTo(m); setMenuOpenId(null); requestAnimationFrame(() => composerRef.current?.focus()); }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                                     >
                                       <Reply size={14} /> Reply
                                     </button>
                                     {m.text && (
                                       <button
                                         onClick={() => { navigator.clipboard.writeText(m.text); toast.success("Copied"); setMenuOpenId(null); }}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                                       >
                                         <Copy size={14} /> Copy
                                       </button>
                                     )}
                                     <button
                                       onClick={() => { setForwardingMsg(m); setMenuOpenId(null); }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                                     >
                                       <Forward size={14} /> Forward
                                     </button>
                                     {m.userId === myId && (
                                       <button
                                         onClick={() => { setEditingMsgId(m.id); setEditText(m.text); setMenuOpenId(null); }}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                                       >
                                         <Pencil size={14} /> Edit
                                       </button>
@@ -512,7 +513,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                                     {m.userId === myId && (
                                       <button
                                         onClick={async () => { setMenuOpenId(null); if (await confirmDialog({ title: "Delete this message?", confirmLabel: "Delete", tone: "danger" })) deleteMutation.mutate(m.id); }}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-[#F9FAFB] transition-colors"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-surface-alt transition-colors"
                                       >
                                         <Trash2 size={14} /> Delete
                                       </button>
@@ -524,13 +525,13 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                           </div>
 
                           {m.deleted ? (
-                            <div className="mt-1 text-sm text-text-muted italic bg-[#F9FAFB] rounded-xl px-3 py-2 inline-block">
+                            <div className="mt-1 text-sm text-text-muted italic bg-surface-alt rounded-xl px-3 py-2 inline-block">
                               This message was deleted
                             </div>
                           ) : (
                             <>
                               {m.replyToId && (
-                                <div className="mt-1 mb-1 border-l-2 border-brand-blue bg-[#F9FAFB] rounded px-2 py-1 max-w-full">
+                                <div className="mt-1 mb-1 border-l-2 border-brand-blue bg-surface-alt rounded px-2 py-1 max-w-full">
                                   <div className="text-[10px] text-brand-blue">{m.replyToFullName ?? "Unknown"}</div>
                                   <div className="text-xs text-text-muted truncate">{m.replyToText || "Attachment"}</div>
                                 </div>
@@ -558,7 +559,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                                     <button
                                       onClick={() => editMutation.mutate({ messageId: m.id, text: editText.trim() })}
                                       disabled={(!editText.trim() && m.attachments.length === 0) || editMutation.isPending}
-                                      className="text-xs text-white bg-brand-gradient rounded-full px-3 py-1 disabled:opacity-40"
+                                      className="text-xs text-white bg-brand-blue rounded-full px-3 py-1 disabled:opacity-40"
                                     >
                                       Save
                                     </button>
@@ -572,7 +573,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                                 </div>
                               ) : (
                                 m.text && (
-                                  <div className="mt-1 text-sm text-text-primary bg-[#F9FAFB] rounded-xl px-3 py-2 inline-block max-w-full whitespace-pre-wrap break-words">
+                                  <div className="mt-1 text-sm text-text-primary bg-surface-alt rounded-xl px-3 py-2 inline-block max-w-full whitespace-pre-wrap break-words">
                                     {highlight(m.text, searchQuery)}
                                   </div>
                                 )
@@ -601,7 +602,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                       key={u.id}
                       onMouseDown={(e) => e.preventDefault()} /* keep focus in the message box */
                       onClick={() => insertMention(u.fullName)}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-[#F9FAFB] transition-colors"
+                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-primary hover:bg-surface-alt transition-colors"
                     >
                       <Avatar name={u.fullName} size="xs" />
                       {u.fullName}
@@ -611,7 +612,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
               )}
 
               {replyingTo && (
-                <div className="flex items-center gap-2 mb-2 bg-[#F9FAFB] border-l-2 border-brand-blue rounded px-2 py-1.5">
+                <div className="flex items-center gap-2 mb-2 bg-surface-alt border-l-2 border-brand-blue rounded px-2 py-1.5">
                   <div className="min-w-0 flex-1">
                     <div className="text-[10px] text-brand-blue">Replying to {replyingTo.fullName}</div>
                     <div className="text-xs text-text-muted truncate">{replyingTo.text || "Attachment"}</div>
@@ -629,7 +630,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                 <button
                   onClick={() => fileRef.current?.click()}
                   aria-label="Attach file"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:bg-[#F9FAFB] shrink-0 transition-colors disabled:opacity-40"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-alt shrink-0 transition-colors disabled:opacity-40"
                 >
                   <Paperclip size={16} />
                 </button>
@@ -651,7 +652,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                 <button
                   onClick={handleSend}
                   disabled={(!text.trim() && files.pending.length === 0) || files.busy}
-                  className="w-9 h-9 rounded-full bg-brand-gradient flex items-center justify-center text-white shrink-0 disabled:opacity-40"
+                  className="w-9 h-9 rounded-full bg-brand-blue flex items-center justify-center text-white shrink-0 disabled:opacity-40"
                   aria-label="Send"
                 >
                   <Send size={15} />
@@ -667,7 +668,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
           <div className="bg-white w-[320px] max-h-[70vh] rounded-2xl shadow-modal flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
               <span className="text-sm text-text-primary">Forward to...</span>
-              <button onClick={() => setForwardingMsg(null)} aria-label="Close" className="text-text-muted hover:bg-[#F9FAFB] w-7 h-7 rounded-full flex items-center justify-center">
+              <button onClick={() => setForwardingMsg(null)} aria-label="Close" className="text-text-muted hover:bg-surface-alt w-7 h-7 rounded-full flex items-center justify-center">
                 <X size={15} />
               </button>
             </div>
@@ -682,7 +683,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                       key={t.id}
                       onClick={() => forwardMutation.mutate({ targetTicketId: t.id, msg: forwardingMsg })}
                       disabled={forwardMutation.isPending}
-                      className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#F9FAFB] transition-colors text-left disabled:opacity-50"
+                      className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-surface-alt transition-colors text-left disabled:opacity-50"
                     >
                       <Avatar name={t.name} size="xs" />
                       <div className="min-w-0">

@@ -32,24 +32,24 @@ export function TopNav() {
   const { count: auditUnread } = useAuditUnreadCount();
 
   return (
-    // Mobile: sticky glass bar. Desktop: the action strip floats top-right, level with the page title.
+    // Mobile: sticky bar. Desktop: the action strip floats top-right, level with the page title.
     <nav
       className={`sticky top-0 z-30 w-full px-4 pt-3 sm:px-6 print:hidden lg:absolute lg:inset-x-0 lg:top-0 lg:px-0 lg:pt-0 lg:pointer-events-none transition-[padding] duration-200 ${
         collapsed ? "lg:pl-[88px]" : "lg:pl-[260px]"
       }`}
     >
-      <div className="h-[60px] px-3 sm:px-4 flex items-center justify-between rounded-2xl glass lg:h-auto lg:max-w-[1860px] lg:mx-auto lg:px-6 lg:pt-4 lg:rounded-none lg:bg-none lg:border-0 lg:shadow-none lg:backdrop-blur-none">
+      <div className="h-[60px] px-3 sm:px-4 flex items-center justify-between rounded-2xl glass lg:h-auto lg:max-w-[1860px] lg:mx-auto lg:px-6 lg:pt-4 lg:rounded-none lg:bg-transparent lg:border-0 lg:shadow-none">
         {/* LEFT — hamburger + logo (mobile only; desktop has the sidebar) */}
         <div className="flex items-center gap-2 sm:gap-3 lg:hidden">
           <button
-            className="p-1.5 rounded-lg text-text-secondary hover:bg-white/70"
+            className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt"
             onClick={() => setMobileNav(!mobileNav)}
             aria-label="Toggle menu"
           >
             {mobileNav ? <X size={20} /> : <Menu size={20} />}
           </button>
           <Image src="/logo.png" alt="Infinite Automation" width={36} height={36} className="rounded-xl w-8 h-8" />
-          <span className="text-sm text-text-primary whitespace-nowrap hidden sm:block">Infinite Automation</span>
+          <span className="text-sm text-text-primary whitespace-nowrap hidden min-[840px]:block">Infinite Automation</span>
         </div>
 
         {/* RIGHT — Actions */}
@@ -61,7 +61,7 @@ export function TopNav() {
               aria-label="Business insights"
               aria-expanded={openPanel === "insights"}
               title="Business insights"
-              className="group w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-gradient grid place-items-center text-white shadow-[0_6px_14px_-4px_rgba(58,144,195,0.55)] hover:scale-105 transition-transform"
+              className="group w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-blue grid place-items-center text-white hover:scale-105 transition-transform"
             >
               <Sparkles size={16} className="group-hover:rotate-12 transition-transform" />
             </button>
@@ -78,7 +78,7 @@ export function TopNav() {
           <div className="relative">
             <button
               onClick={() => togglePanel("user")}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-gradient flex items-center justify-center text-white text-xs font-normal shadow-[0_6px_14px_-4px_rgba(58,144,195,0.55)]"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-blue flex items-center justify-center text-white text-xs font-normal"
             >
               {myName ? initials(myName) : ""}
             </button>
@@ -87,9 +87,9 @@ export function TopNav() {
         </div>
       </div>
 
-      {/* Mobile nav — same dark glass panel as the desktop sidebar */}
+      {/* Mobile nav — same links as the desktop sidebar */}
       {mobileNav && (
-        <div className="lg:hidden mt-2 rounded-[24px] bg-sidebar-gradient backdrop-blur-2xl backdrop-saturate-150 border border-white/10 shadow-sidebar text-white px-3 pt-4 pb-1 max-h-[75vh] overflow-y-auto">
+        <div className="lg:hidden mt-2 rounded-[24px] bg-white border border-border shadow-dropdown px-3 pt-4 pb-1 max-h-[75vh] overflow-y-auto">
           <NavLinks items={navItems} onNavigate={() => setMobileNav(false)} />
         </div>
       )}

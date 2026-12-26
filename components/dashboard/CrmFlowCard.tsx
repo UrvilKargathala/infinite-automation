@@ -57,7 +57,7 @@ export function CrmFlowCard({ projects, stages }: { projects: Project[]; stages:
           <div className="relative min-w-[720px]" style={{ ["--n" as string]: stops.length }}>
             {/* Track: grey base, coloured fill up to the furthest occupied stop. */}
             <div className="absolute top-[30px] h-1.5 rounded-full bg-text-primary/[0.07]" style={{ left: `calc(50% / var(--n))`, right: `calc(50% / var(--n))` }}>
-              <div className="grow-x h-full rounded-full bg-gradient-to-r from-brand-blue via-purple to-success" style={{ width: `${fillPct}%` }} />
+              <div className="grow-x h-full rounded-full bg-brand-blue" style={{ width: `${fillPct}%` }} />
             </div>
 
             <div className="relative grid" style={{ gridTemplateColumns: `repeat(${stops.length}, minmax(0, 1fr))` }}>

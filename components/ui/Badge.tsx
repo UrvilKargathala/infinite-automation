@@ -1,3 +1,5 @@
+import { pillStyle } from "@/lib/utils/color";
+
 export function Badge({
   children,
   color = "#64748B",
@@ -10,7 +12,7 @@ export function Badge({
   return (
     <span
       className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs ${className}`}
-      style={{ backgroundColor: color + "18", color }}
+      style={pillStyle(color)}
     >
       {children}
     </span>

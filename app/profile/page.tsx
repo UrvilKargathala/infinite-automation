@@ -66,7 +66,7 @@ export default function ProfilePage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-normal text-text-primary">Profile</h1>
+      <h1 className="text-3xl font-medium text-text-primary">Profile</h1>
       <p className="text-sm text-text-secondary mt-1">Your details, your access, and what&apos;s waiting on you</p>
 
       <div className="mt-6 sm:mt-8">
@@ -139,7 +139,7 @@ export default function ProfilePage() {
             </div>
             <div className="mt-4 space-y-3">
               <div className="flex items-center gap-3 rounded-2xl glass-tile px-3.5 py-3">
-                <span className="min-w-[36px] h-9 px-2 rounded-xl bg-brand-gradient text-white flex items-center justify-center text-sm">{cur.symbol}</span>
+                <span className="min-w-[36px] h-9 px-2 rounded-xl bg-brand-blue text-white flex items-center justify-center text-sm">{cur.symbol}</span>
                 <div className="min-w-0">
                   <div className="text-sm text-text-primary">{cur.name}</div>
                   <div className="text-xs text-text-muted">Currency for prices and new quotes</div>

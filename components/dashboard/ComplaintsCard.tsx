@@ -48,7 +48,7 @@ export function ComplaintsCard({ complaints }: { complaints: Complaint[] }) {
             {pending.slice(0, 4).map((c) => {
               const age = ageDays(c.createdAt);
               return (
-                <Link key={c.id} href={`/complaints?open=${c.id}`} className="flex items-center gap-3 p-2 -mx-2 rounded-xl hover:bg-white/50 transition-colors">
+                <Link key={c.id} href={`/complaints?open=${c.id}`} className="flex items-center gap-3 p-2 -mx-2 rounded-xl hover:bg-surface-alt transition-colors">
                   {c.engineerName ? <Avatar name={c.engineerName} size="xs" /> : <span className="w-6 h-6 rounded-full bg-text-primary/10 shrink-0" />}
                   <div className="min-w-0 flex-1">
                     <div className="text-sm text-text-primary truncate">{c.customerName}</div>

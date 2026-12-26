@@ -52,7 +52,7 @@ export async function notifyChatMessage(opts: {
     const quote = snippet(opts.text, opts.attachments);
     const href = src.href(opts.recordId);
     await createNotifications([...mentioned], `${opts.sender.fullName} mentioned you in ${opts.recordLabel}${quote ? `: ${quote}` : ""}`, "#8B5CF6", href);
-    await createNotifications([...followers], `${opts.sender.fullName} in ${opts.recordLabel}${quote ? `: ${quote}` : ""}`, "#3A90C3", href);
+    await createNotifications([...followers], `${opts.sender.fullName} in ${opts.recordLabel}${quote ? `: ${quote}` : ""}`, "#1C5FCC", href);
   } catch (err) {
     console.error("[chat] failed to notify", err);
   }

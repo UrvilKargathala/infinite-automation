@@ -50,6 +50,11 @@ export function formatDisplayDate(iso: string): string {
   return d ? d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
 }
 
+/** Table and panel dates: "25 Dec 2026" from a date or timestamp string; "" when there is none. */
+export function displayDate(iso: string | null | undefined): string {
+  return formatDisplayDate((iso ?? "").slice(0, 10));
+}
+
 export function formatMonth(d: Date): string {
   return d.toLocaleDateString("en-AU", { month: "long", year: "numeric" });
 }

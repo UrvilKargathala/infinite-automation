@@ -1,3 +1,4 @@
+import { plural } from "@/lib/utils/plural";
 import { notifyAssignee } from "@/lib/api/notifications";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
@@ -63,7 +64,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         entityId: updated.id,
         entityName: updated.customerName,
         summary: `Moved ${updated.customerName} from ${current.stage} to ${updated.stage}${confirmed}` +
-          (released.length > 0 ? ` and released ${released.length} reserved item(s) back to stock` : ""),
+          (released.length > 0 ? ` and released ${plural(released.length, "reserved item")} back to stock` : ""),
         changes: {
           before: { stage: current.stage },
           after: completed.length ? { stage: updated.stage, completedStages: completed.join(", ") } : { stage: updated.stage },
@@ -92,7 +93,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (updated.assigned !== current.assigned) {
       await notifyAssignee(updated.assigned, me.id, `${me.fullName} assigned you CRM record: ${updated.customerName}`, "#F59E0B", href);
     } else if (stageChanged) {
-      await notifyAssignee(updated.assigned, me.id, `Moved ${updated.customerName} to ${updated.stage}`, "#3A90C3", href);
+      await notifyAssignee(updated.assigned, me.id, `Moved ${updated.customerName} to ${updated.stage}`, "#1C5FCC", href);
     }
   }
 

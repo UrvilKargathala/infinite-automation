@@ -130,7 +130,7 @@ export default function CustomersPage() {
   return (
     <div>
       <CustomerTabs />
-      <h1 className="text-3xl font-normal text-text-primary">Customers</h1>
+      <h1 className="text-3xl font-medium text-text-primary">Customers</h1>
       <p className="text-sm text-text-secondary mt-1">Every customer, with their CRM records and quotes in one place</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-6 sm:mt-8">

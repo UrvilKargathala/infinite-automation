@@ -52,7 +52,7 @@ export function KitComponentsEditor({ items, onChange, currency }: { items: KitI
         </Select>
         <input className={`${control} text-center`} type="number" min={1} value={qty} aria-label="Quantity" onChange={(e) => setQty(e.target.value)} />
         <button type="button" onClick={add} disabled={!productId}
-          className="h-[42px] px-3 rounded-lg bg-brand-gradient text-white text-sm inline-flex items-center gap-1 disabled:opacity-40">
+          className="h-[42px] px-3 rounded-lg bg-brand-blue text-white text-sm inline-flex items-center gap-1 disabled:opacity-40">
           <Plus size={15} /> Add
         </button>
       </div>
@@ -77,7 +77,7 @@ export function KitComponentsEditor({ items, onChange, currency }: { items: KitI
                 />
                 <div className="w-24 text-right text-sm shrink-0">{unit == null ? <span className="text-text-muted">—</span> : <Price value={unit * it.qty} currency={currency} />}</div>
                 <button type="button" onClick={() => onChange(items.filter((i) => i.productId !== it.productId))} aria-label="Remove component"
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-danger hover:bg-[#F9FAFB] shrink-0">
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-danger hover:bg-surface-alt shrink-0">
                   <Trash2 size={14} />
                 </button>
               </div>

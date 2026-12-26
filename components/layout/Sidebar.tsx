@@ -21,9 +21,9 @@ export function Sidebar() {
   return (
     <aside
       onMouseLeave={() => setPeek(false)}
-      className={`hidden lg:flex flex-col fixed left-3 top-3 bottom-3 z-40 rounded-[28px] bg-sidebar-gradient backdrop-blur-2xl backdrop-saturate-150 border border-white/10 shadow-sidebar text-white overflow-hidden transition-[width,box-shadow] duration-200 print:hidden ${
+      className={`hidden lg:flex flex-col fixed left-3 top-3 bottom-3 z-40 rounded-[28px] bg-white border border-border text-text-primary overflow-hidden transition-[width,box-shadow] duration-200 print:hidden ${
         collapsed ? "w-[76px]" : "w-[248px]"
-      } ${pinnedCollapsed && peek ? "!shadow-[0_40px_80px_-20px_rgba(14,37,51,0.7)]" : ""}`}
+      } ${pinnedCollapsed && peek ? "shadow-modal" : ""}`}
     >
       <div className={`flex items-center pt-5 pb-4 ${collapsed ? "flex-col gap-3 px-0" : "gap-1.5 pl-4 pr-2.5"}`}>
         <Link
@@ -35,13 +35,13 @@ export function Sidebar() {
           title={pinnedCollapsed ? "Click to keep the sidebar open" : undefined}
           className="flex items-center gap-2.5 min-w-0 flex-1"
         >
-          <span className={`w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0 ${collapsed ? "mx-auto" : ""}`}>
+          <span className={`w-9 h-9 rounded-xl bg-white border border-border flex items-center justify-center shrink-0 ${collapsed ? "mx-auto" : ""}`}>
             <Image src="/logo.png" alt="Infinite Automation" width={28} height={28} className="w-7 h-7" />
           </span>
           {!collapsed && (
             <span className="leading-tight min-w-0">
-              <span className="block text-[15px]">Infinite</span>
-              <span className="block text-xs text-white/55 truncate">Automation workspace</span>
+              <span className="block text-[15px] font-medium">Infinite</span>
+              <span className="block text-xs text-text-muted truncate">Automation workspace</span>
             </span>
           )}
         </Link>
@@ -51,7 +51,7 @@ export function Sidebar() {
             onClick={toggle}
             aria-label="Collapse sidebar"
             title="Collapse sidebar"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-page transition-colors shrink-0"
           >
             <PanelLeftClose size={17} strokeWidth={1.75} />
           </button>
@@ -70,18 +70,18 @@ export function Sidebar() {
           <Link
             href="/quote?new=1"
             title="New quote"
-            className="mx-auto w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center hover:bg-white/15 transition-colors"
+            className="mx-auto w-10 h-10 rounded-xl bg-brand-blue text-white flex items-center justify-center hover:bg-brand-dark transition-colors"
           >
             <Plus size={16} />
           </Link>
         ) : (
           <Link
             href="/quote?new=1"
-            className="relative flex items-center justify-between rounded-2xl bg-white/10 border border-white/15 p-4 hover:bg-white/15 transition-colors"
+            className="relative flex items-center justify-between rounded-2xl bg-brand-blue text-white p-4 hover:bg-brand-dark transition-colors"
           >
             <span>
               <span className="block text-sm">New quote</span>
-              <span className="block text-xs text-white/60">Build and send in minutes</span>
+              <span className="block text-xs text-white/85">Build and send in minutes</span>
             </span>
             <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
               <Plus size={16} />
@@ -94,15 +94,15 @@ export function Sidebar() {
             title={collapsed ? `${user.fullName} · ${user.role}` : undefined}
             className={`flex items-center rounded-2xl transition-colors ${
               collapsed
-                ? "justify-center py-1 hover:bg-white/10"
-                : "gap-3 bg-white/10 border border-white/10 px-3 py-2.5 hover:bg-white/15"
+                ? "justify-center py-1 hover:bg-surface-page"
+                : "gap-3 border border-border px-3 py-2.5 hover:bg-surface-alt"
             }`}
           >
             <Avatar name={user.fullName} size="md" />
             {!collapsed && (
               <span className="min-w-0 leading-tight">
                 <span className="block text-sm truncate">{user.fullName}</span>
-                <span className="block text-xs text-white/55">{user.role}</span>
+                <span className="block text-xs text-text-muted">{user.role}</span>
               </span>
             )}
           </Link>

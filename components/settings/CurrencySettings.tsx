@@ -64,14 +64,14 @@ export function CurrencySettings() {
               onClick={() => choose(code)}
               className={`relative text-left rounded-2xl p-3.5 transition-all ${
                 active
-                  ? "bg-white/85 border border-brand-blue/50 shadow-[0_12px_28px_-14px_rgba(58,144,195,0.6)] ring-1 ring-brand-blue/30"
+                  ? "bg-white border border-brand-blue ring-1 ring-brand-blue"
                   : "glass-tile hover:-translate-y-0.5"
               } ${saving && saving !== code ? "opacity-60" : ""}`}
             >
               <div className="flex items-center justify-between">
                 <span
                   className={`min-w-[36px] h-9 px-2 rounded-xl flex items-center justify-center text-sm ${
-                    active ? "bg-brand-gradient text-white" : "bg-brand-gradient-tint text-brand-blue"
+                    active ? "bg-brand-blue text-white" : "bg-brand-tint text-brand-blue"
                   }`}
                 >
                   {c.symbol}
@@ -92,7 +92,7 @@ export function CurrencySettings() {
         })}
       </div>
 
-      <div className="mt-6 rounded-2xl bg-white/40 border border-white/70 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-6 rounded-2xl bg-surface-alt border border-border px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-xs uppercase tracking-wider text-text-muted">Preview</div>
           <Price value={PREVIEW_AMOUNT} currency={current} className="text-2xl text-text-primary" />
