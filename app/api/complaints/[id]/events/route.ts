@@ -8,7 +8,8 @@ import type { ComplaintEvent } from "@/types";
 export const dynamic = "force-dynamic";
 
 /** A complaint's history, oldest first. Visible to admins and to its engineer. */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number(params.id);

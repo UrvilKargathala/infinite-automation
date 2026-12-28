@@ -20,11 +20,11 @@ The company sells hardware (smart switches, controllers, cameras, sensors, Unifi
 
 ## Tech stack (locked — do not change without asking)
 
-- **Framework:** Next.js 14 (App Router) with TypeScript
+- **Framework:** Next.js 16 (App Router, React 19) with TypeScript. Route handlers and pages get `params` as a Promise: `const params = await props.params`
 - **Styling:** Tailwind CSS only (no CSS-in-JS, no styled-components, no emotion)
 - **Icons:** lucide-react
 - **Charts:** recharts
-- **Excel handling:** xlsx (sheetjs)
+- **Excel handling:** xlsx (sheetjs) 0.20.3, installed from `vendor/xlsx-0.20.3.tgz` — the npm registry copy is old and has known security issues, so never `npm install xlsx` from there
 - **Shared state (Phase 1-5):** Zustand
 - **Drag & drop (Phase 3 Kanban, Phase 4 Quote sections):** @dnd-kit/core, @dnd-kit/sortable
 - **Backend (Phase 6):** Supabase (auth, Postgres, RLS)
@@ -66,7 +66,7 @@ Do NOT introduce: Material UI, Chakra, Ant Design, Redux, styled-components, emo
 ### User passwords
 - Each user has their own password: `users.password_hash` (scrypt, `lib/password.ts`, server-only). Add user requires one (rules + generator in `lib/utils/passwordRules.ts`, form in `components/users/PasswordFields.tsx`); Edit user has an optional "Set a new password". The API hashes it and never returns or logs it; setting one is audited without the value.
 - Login checks only the user's own password; a user with none set can't sign in until an admin sets one in User Management. There is no shared password: never add one to the code. If nobody can sign in (or on a new database), set one with `node --env-file=.env.local db/set-password.mjs <email>`. Column migration: `db/migrate-user-passwords.mjs`.
-- Sessions last 7 days (`SESSION_MAX_AGE` in `lib/session.ts`, signed into the token). `middleware.ts` re-checks on every API request that the user still exists and is Active, so deactivating or deleting someone signs them out at once.
+- Sessions last 7 days (`SESSION_MAX_AGE` in `lib/session.ts`, signed into the token). `proxy.ts` (Next.js 16's name for middleware) re-checks on every API request that the user still exists and is Active, so deactivating or deleting someone signs them out at once.
 
 ### Dates
 - Store as `YYYY-MM-DD` strings.

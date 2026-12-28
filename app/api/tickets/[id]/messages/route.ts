@@ -25,7 +25,8 @@ function toMessage(r: Record<string, unknown>): TicketMessage {
   };
 }
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ticketId = Number(params.id);
 
   const messageRows = await sql`
@@ -44,7 +45,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   return NextResponse.json(messageRows.map(toMessage));
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ticketId = Number(params.id);
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });

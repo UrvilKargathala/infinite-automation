@@ -15,7 +15,8 @@ import { loadPurchaseOrders, viaTx } from "@/lib/inventoryDb";
  * Receiving more than was ordered is allowed — suppliers over-ship — and noted in the audit log.
  * Accepted orders waiting for these products take what they need straight away, first accepted first served.
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "editStock")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

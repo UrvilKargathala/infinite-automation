@@ -19,7 +19,8 @@ type Body =
  *  - reopen:   an admin sends a Completed or Cancelled complaint back to Pending → the engineer is notified.
  *  - edit:     an admin changes the details or reassigns the engineer → a new engineer is notified.
  */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number(params.id);
@@ -124,7 +125,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json(await getComplaint(id));
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "manageComplaints")) return NextResponse.json({ error: "Only Super Admins and Admins can delete complaints" }, { status: 403 });

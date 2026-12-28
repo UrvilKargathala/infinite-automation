@@ -21,7 +21,7 @@ function toUser(row: Record<string, unknown>): User {
 }
 
 export async function GET() {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const session = token ? await verifySession(token) : null;
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 

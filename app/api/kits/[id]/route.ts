@@ -7,7 +7,8 @@ import { kitInputError, listKits, writeKitItems } from "@/lib/kitsDb";
 import type { KitInput } from "@/types";
 
 /** Replace a kit's details and components. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "editProducts")) return NextResponse.json({ error: "Only Super Admins and Admins can manage kits" }, { status: 403 });
@@ -42,7 +43,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json(kit);
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "editProducts")) return NextResponse.json({ error: "Only Super Admins and Admins can manage kits" }, { status: 403 });

@@ -8,7 +8,8 @@ import { acceptDeal, announceDeal } from "@/lib/dealStock";
  * Confirms a CRM record: the same thing as marking its quote Accepted on the Quote page (see acceptDeal). A record
  * still in an earlier stage moves to Confirm Order; one already at or past it stays put.
  */
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number(params.id);

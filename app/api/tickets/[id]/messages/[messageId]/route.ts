@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 
-export async function PATCH(req: Request, { params }: { params: { id: string; messageId: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string; messageId: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
@@ -27,7 +28,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string; me
   return NextResponse.json({ ok: true, text: trimmed });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string; messageId: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string; messageId: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
