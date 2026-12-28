@@ -25,15 +25,28 @@ export async function userIdsByName(name: string | null | undefined): Promise<nu
 
 /** Tells the person a record is assigned to about it — never the person who just did it. */
 export async function notifyAssignee(assignedName: string | null | undefined, actorId: number | undefined, text: string, color: string, href: string): Promise<void> {
-  const ids = (await userIdsByName(assignedName)).filter((id) => id !== actorId);
-  await createNotifications(ids, text, color, href);
+  const name = (assignedName ?? "").trim().toLowerCase();
+  if (!name) return;
+  try {
+    // Finds the person and adds the notification in one database trip.
+    await sql`
+      INSERT INTO notifications (user_id, text, color, href)
+      SELECT id, ${text}, ${color}, ${href} FROM users
+       WHERE lower(trim(full_name)) = ${name} AND status = 'Active' AND id <> ${actorId ?? 0}
+    `;
+  } catch (err) {
+    console.error("Failed to notify assignee", err);
+  }
 }
 
 /** "Quote N accepted / rejected" for everyone who turned on quote alerts (except whoever changed it). */
 export async function notifyQuoteStatus(quote: { id: number; number: string }, status: "Accepted" | "Rejected", actorId: number): Promise<void> {
   try {
-    const recipients = await sql`SELECT id FROM users WHERE id != ${actorId} AND status = 'Active' AND quote_alerts = true`;
-    await createNotifications(recipients.map((r) => r.id as number), `Quote ${quote.number} ${status.toLowerCase()}`, status === "Accepted" ? "#10B981" : "#EF4444", `/quote?open=${quote.id}`);
+    await sql`
+      INSERT INTO notifications (user_id, text, color, href)
+      SELECT id, ${`Quote ${quote.number} ${status.toLowerCase()}`}, ${status === "Accepted" ? "#10B981" : "#EF4444"}, ${`/quote?open=${quote.id}`}
+        FROM users WHERE id <> ${actorId} AND status = 'Active' AND quote_alerts = true
+    `;
   } catch (err) {
     console.error("Failed to notify quote status", err);
   }

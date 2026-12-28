@@ -3,6 +3,8 @@ import { withTransaction, HttpError } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction } from "@/lib/api/audit";
+import { fillWaitingOrders } from "@/lib/dealStock";
+import { plural } from "@/lib/utils/plural";
 import { loadStockRows, viaTx } from "@/lib/inventoryDb";
 
 interface Body {
@@ -16,7 +18,8 @@ const isWhole = (n: unknown): n is number => typeof n === "number" && Number.isI
 
 /**
  * Adjust one product's physical stock (by delta, or to a counted figure) and/or its min buffer.
- * The product row is locked so a count lands on the true current figure, not a stale one.
+ * The product row is locked so a count lands on the true current figure, not a stale one. Added units go straight to
+ * accepted orders waiting for this product, so the figure returned can be lower than the one counted.
  */
 export async function PATCH(req: Request, { params }: { params: { productId: string } }) {
   const me = await getCurrentAppUser();
@@ -40,25 +43,27 @@ export async function PATCH(req: Request, { params }: { params: { productId: str
       const delta = body.setTo !== undefined ? body.setTo - before.physical : body.delta ?? 0;
       if (before.physical + delta < 0) throw new HttpError(409, `Only ${before.physical} in stock — can't remove ${-delta}`);
 
-      if (delta !== 0) {
-        await db.query(`UPDATE products SET physical_stock = physical_stock + $2 WHERE id = $1`, [id, delta]);
+      const minBuffer = body.minBuffer ?? before.minBuffer;
+      if (delta !== 0 || minBuffer !== before.minBuffer) {
         await db.query(
-          `INSERT INTO stock_movements (product_id, delta, reason, note, user_id) VALUES ($1, $2, 'ADJUST', $3, $4)`,
-          [id, delta, note || (body.setTo !== undefined ? "Stock count" : "Manual adjustment"), me.id],
+          `WITH history AS (
+             INSERT INTO stock_movements (product_id, delta, reason, note, user_id) SELECT $1::int, $2::int, 'ADJUST', $4::text, $5::int WHERE $2::int <> 0
+           )
+           UPDATE products SET physical_stock = physical_stock + $2::int, min_buffer = $3::int WHERE id = $1::int`,
+          [id, delta, minBuffer, note || (body.setTo !== undefined ? "Stock count" : "Manual adjustment"), me.id],
         );
       }
-      if (body.minBuffer !== undefined && body.minBuffer !== before.minBuffer) {
-        await db.query(`UPDATE products SET min_buffer = $2 WHERE id = $1`, [id, body.minBuffer]);
-      }
 
+      const toOrders = delta > 0 ? [...(await fillWaitingOrders(db, [id], me.id)).values()].reduce((s, n) => s + n, 0) : 0;
       const [row] = await loadStockRows(viaTx(db), [id]);
-      return { name: p.name as string, before, row, delta };
+      return { name: p.name as string, before, row, delta, toOrders };
     });
 
     const after = { physical: result.row.physical, minBuffer: result.row.minBuffer };
     if (result.delta !== 0 || after.minBuffer !== result.before.minBuffer) {
       const parts = [];
-      if (result.delta !== 0) parts.push(`stock ${result.before.physical} → ${after.physical} (${result.delta > 0 ? "+" : ""}${result.delta})`);
+      if (result.delta !== 0) parts.push(`stock ${result.before.physical} → ${result.before.physical + result.delta} (${result.delta > 0 ? "+" : ""}${result.delta})` +
+        (result.toOrders > 0 ? `, then ${plural(result.toOrders, "unit")} went to orders waiting for stock` : ""));
       if (after.minBuffer !== result.before.minBuffer) parts.push(`min buffer ${result.before.minBuffer} → ${after.minBuffer}`);
       await logAction({
         module: "Inventory",
@@ -72,7 +77,7 @@ export async function PATCH(req: Request, { params }: { params: { productId: str
       });
     }
 
-    return NextResponse.json(result.row);
+    return NextResponse.json({ ...result.row, toOrders: result.toOrders });
   } catch (err) {
     if (err instanceof HttpError) return NextResponse.json({ error: err.message }, { status: err.status });
     throw err;

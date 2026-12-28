@@ -39,7 +39,7 @@ export function ConversionCard({ projects, stages }: { projects: Project[]; stag
       </div>
       <p className="text-xs text-text-secondary text-center mt-2"><Num>{converted}</Num> of <Num>{total}</Num> CRM records reached Confirm Order</p>
       {unconfirmed > 0 && (
-        <Link href="/crm" className="mx-auto mt-2 text-xs text-warning hover:underline text-center"><Num>{unconfirmed}</Num> of them not confirmed, so no stock is reserved</Link>
+        <Link href="/crm" className="mx-auto mt-2 text-xs text-warning hover:underline text-center"><Num>{unconfirmed}</Num> of them not confirmed, so no stock was taken</Link>
       )}
 
       <div className="mt-auto pt-5">

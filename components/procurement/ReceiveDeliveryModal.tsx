@@ -48,9 +48,10 @@ export function ReceiveDeliveryModal({ po, products, onClose }: { po: VendorPO; 
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ["order-slip"] }),
     ]);
     setSaving(false);
-    toast.success(`${plural(units, "unit")} received — ${(body as VendorPO).status}`);
+    toast.success(`${plural(units, "unit")} received — ${(body as VendorPO).status}${body.toOrders > 0 ? `. ${body.toOrders} went to orders waiting for stock` : ""}`);
     onClose();
   }
 

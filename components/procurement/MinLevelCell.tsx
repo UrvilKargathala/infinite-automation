@@ -11,7 +11,7 @@ import { STOCK_QUERY_KEY } from "@/lib/hooks/useStock";
  * The Minimum level, editable in place: click it, type, Enter (or click away) saves; Escape cancels.
  * Saves through the same stock route as Adjust stock, so it is audited the same way.
  */
-export function MinLevelCell({ productId, value, editable }: { productId: number; value: number; editable: boolean }) {
+export function MinLevelCell({ productId, value, available, editable }: { productId: number; value: number; available: number; editable: boolean }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -34,6 +34,7 @@ export function MinLevelCell({ productId, value, editable }: { productId: number
     await queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY });
     setSaving(false);
     setDraft(null);
+    if (n > 0 && available < n) toast.warning(`Minimum saved. ${Math.max(0, available)} available is below it, so this product is in the Reorder queue`);
   }
 
   if (draft !== null) {

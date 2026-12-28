@@ -116,9 +116,9 @@ export function ReorderQueue({ onPOCreated }: { onPOCreated: (po: VendorPO) => v
                 <th className={`${th} w-10`} />
                 <th className={th}>Product</th>
                 <th className={th}>Brand</th>
-                <th className={th} title="Available (in warehouse minus reserved for orders) / in warehouse">Available / In warehouse</th>
+                <th className={th} title="Available (in warehouse minus units orders are waiting for) / in warehouse">Available / In warehouse</th>
                 <th className={th} title="Minimum level: the lowest Available you want to hold">Minimum</th>
-                <th className={th} title="Short for orders: units confirmed deals need that you do not have">Short</th>
+                <th className={th} title="Short for orders: units accepted orders need that you do not have">Short</th>
                 <th className={th} title="Units needed to get Available back up to the minimum level">To minimum</th>
                 <th className={th} title={`For quotes: ${PIPELINE_FACTOR * 100}% of units on Draft/Sent quotes`}>For quotes</th>
                 <th className={th} title="Already coming on issued vendor orders">Coming</th>

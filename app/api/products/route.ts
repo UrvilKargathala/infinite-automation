@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction } from "@/lib/api/audit";
+import { priceError, skuKey, skuTakenMessage } from "@/lib/utils/productRules";
 import type { Product } from "@/types";
 import type { CurrencyCode } from "@/lib/utils/currency";
 
@@ -48,6 +49,13 @@ export async function POST(req: Request) {
   if (!can(me.role, "editProducts")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const body = (await req.json()) as Omit<Product, "id"> & { prices?: Partial<Record<CurrencyCode, number>> };
+  const invalid = priceError({ ...body.prices, INR: body.prices?.INR ?? body.price });
+  if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
+  if (skuKey(body.sku)) {
+    const [clash] = await sql`SELECT name FROM products WHERE lower(trim(sku)) = ${skuKey(body.sku)} LIMIT 1`;
+    if (clash) return NextResponse.json({ error: skuTakenMessage(body.sku, clash.name) }, { status: 409 });
+  }
+
   const rows = await sql`
     INSERT INTO products (name, sku, brand, category, hsn, description, price, status)
     VALUES (${body.name}, ${body.sku}, ${body.brand}, ${body.category}, ${body.hsn}, ${body.description}, ${body.prices?.INR ?? body.price}, ${body.status})

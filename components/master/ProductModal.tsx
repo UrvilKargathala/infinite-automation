@@ -9,6 +9,7 @@ import { useProductStore } from "@/lib/store/useProductStore";
 import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/utils/currency";
 import type { Product } from "@/types";
 import { Select } from "@/components/ui/Select";
+import { priceError, skuKey, skuTakenMessage } from "@/lib/utils/productRules";
 import { useCurrency } from "@/lib/hooks/useCurrency";
 
 function PriceEditor({ prices, onChange, inputClass }: { prices: Partial<Record<CurrencyCode, string>>; onChange: (p: Partial<Record<CurrencyCode, string>>) => void; inputClass: string }) {
@@ -104,7 +105,7 @@ interface Props {
 }
 
 export function ProductModal({ open, onClose, product }: Props) {
-  const { add, update, brands, categoriesByBrand } = useProductStore();
+  const { products, add, update, brands, categoriesByBrand } = useProductStore();
   const allBrands = brands();
 
   const [name, setName] = useState("");
@@ -152,14 +153,17 @@ export function ProductModal({ open, onClose, product }: Props) {
   }, [open, product]);
 
   const categories = brand ? categoriesByBrand(brand) : [];
-  const canSave = name.trim() && brand.trim() && category.trim();
+  const parsedPrices: Partial<Record<CurrencyCode, number>> = {};
+  for (const [c, v] of Object.entries(prices)) {
+    const n = v ? Number(v) : NaN;
+    if (!isNaN(n) && v?.trim()) parsedPrices[c as CurrencyCode] = n;
+  }
+  const badPrice = priceError(parsedPrices);
+  // An older product that already shares its SKU stays editable; only a new or changed SKU has to be free.
+  const skuOwner = skuKey(sku) && skuKey(sku) !== skuKey(product?.sku) ? products.find((p) => p.id !== product?.id && skuKey(p.sku) === skuKey(sku)) : undefined;
+  const canSave = name.trim() && brand.trim() && category.trim() && !badPrice && !skuOwner;
 
   async function handleSave() {
-    const parsedPrices: Partial<Record<CurrencyCode, number>> = {};
-    for (const [c, v] of Object.entries(prices)) {
-      const n = v ? Number(v) : NaN;
-      if (!isNaN(n) && v?.trim()) parsedPrices[c as CurrencyCode] = n;
-    }
     const data = {
       name: name.trim(),
       sku: sku.trim(),
@@ -214,6 +218,7 @@ export function ProductModal({ open, onClose, product }: Props) {
         <div>
           <label className={labelClass}>SKU</label>
           <input className={inputClass} value={sku} onChange={(e) => setSku(e.target.value)} />
+          {skuOwner && <p className="text-xs text-danger mt-1">{skuTakenMessage(sku, skuOwner.name)}</p>}
         </div>
 
         <div>
@@ -312,6 +317,7 @@ export function ProductModal({ open, onClose, product }: Props) {
         <div className="col-span-2">
           <label className={labelClass}>Prices by currency</label>
           <PriceEditor prices={prices} onChange={setPrices} inputClass={inputClass} />
+          {badPrice && <p className="text-xs text-danger mt-1">{badPrice}</p>}
         </div>
 
         <div className="col-span-2">

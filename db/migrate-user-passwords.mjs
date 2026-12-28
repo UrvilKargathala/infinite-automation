@@ -1,4 +1,4 @@
-// Adds per-user passwords. Users without one keep signing in with the old shared password until one is set.
+// Adds per-user passwords. Users without one can't sign in until one is set (User Management, or db/set-password.mjs).
 // Run: node --env-file=.env.local db/migrate-user-passwords.mjs
 import { neon } from "@neondatabase/serverless";
 

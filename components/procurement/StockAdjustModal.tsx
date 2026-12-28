@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/utils/plural";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -7,7 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Num } from "@/components/ui/Num";
 import { STOCK_QUERY_KEY } from "@/lib/hooks/useStock";
-import type { StockStatus } from "@/lib/utils/inventory";
+import { stockLevel, stockStatus, STOCK_LEVEL_LABEL, type StockStatus } from "@/lib/utils/inventory";
 import type { Product, StockRow } from "@/types";
 
 const inputClass =
@@ -43,6 +44,10 @@ export function StockAdjustModal({ product, stock, onClose }: { product: Product
   const diff = countInvalid ? 0 : n - physical;
   const changed = (!countInvalid && diff !== 0) || (!bufferInvalid && buffer !== (stock?.minBuffer ?? 0));
 
+  // Where this save would leave the product. A warning only: it can still be saved.
+  const after = stockStatus({ physical: n, allocated: reserved, minBuffer: buffer, quoted: stock?.quoted ?? 0, incoming: stock?.incoming ?? 0 });
+  const belowMinimum = !countInvalid && !bufferInvalid && buffer > 0 && after.low;
+
   async function handleSave() {
     if (!product) return;
     setSaving(true);
@@ -62,7 +67,8 @@ export function StockAdjustModal({ product, stock, onClose }: { product: Product
     queryClient.setQueryData<StockRow[]>(STOCK_QUERY_KEY, (rows) =>
       rows?.map((r) => (r.productId === product.id ? (result as StockRow) : r)),
     );
-    toast.success("Stock updated");
+    toast.success(result.toOrders > 0 ? `Stock updated. ${plural(result.toOrders, "unit")} went to orders waiting for stock` : "Stock updated");
+    if (result.toOrders > 0) queryClient.invalidateQueries({ queryKey: ["order-slip"] });
     onClose();
   }
 
@@ -91,7 +97,9 @@ export function StockAdjustModal({ product, stock, onClose }: { product: Product
             : <>Changes <Num>{physical}</Num> → <Num>{n}</Num> ({diff > 0 ? "+" : "−"}<Num>{Math.abs(diff)}</Num>)</>}
       </div>
       <div className="mt-2 text-xs text-text-muted">
-        <Num>{reserved}</Num> already promised to customers, so <Num className={n - reserved < 0 ? "text-danger" : ""}>{countInvalid ? physical - reserved : n - reserved}</Num> would be free to sell.
+        {reserved > 0
+          ? <>Accepted orders are waiting for <Num>{reserved}</Num>. Any stock you add goes to them first.</>
+          : "No accepted orders are waiting for this product."}
       </div>
 
       <label className="block text-sm text-text-primary mb-1 mt-4">Reason (optional)</label>
@@ -102,6 +110,11 @@ export function StockAdjustModal({ product, stock, onClose }: { product: Product
       <div className={`text-xs mt-1 ${bufferInvalid ? "text-danger" : "text-text-muted"}`}>
         {bufferInvalid ? "Enter a whole number, 0 or more" : "Below this, the product shows as Running low and joins the Reorder queue. 0 = never reorder automatically."}
       </div>
+      {belowMinimum && (
+        <div className="mt-4 rounded-xl bg-warning/10 px-3 py-3 text-sm text-text-primary">
+          <Num>{Math.max(0, after.available)}</Num> available is below the minimum of <Num>{buffer}</Num>. It will show as {STOCK_LEVEL_LABEL[stockLevel(after)]} and join the Reorder queue.
+        </div>
+      )}
     </Modal>
   );
 }

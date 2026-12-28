@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Select } from "@/components/ui/Select";
 import { ArchitectField, BirthdayField, StateCityFields } from "./CustomerFields";
-import { customerCodeBase, customerFullName, formatSrNo, joinBirthday, splitBirthday } from "@/lib/utils/customer";
+import { contactErrors, customerCodeBase, customerFullName, formatSrNo, joinBirthday, splitBirthday } from "@/lib/utils/customer";
 import type { Customer, CustomerInput, CustomerSegment } from "@/types";
 
 const SEGMENTS: CustomerSegment[] = ["Residential", "Hospitality", "Government / Council", "Retail", "Healthcare / Aged Care", "Industrial"];
@@ -49,7 +49,8 @@ export function useCustomerForm(customer: Customer | null, active: boolean) {
     return (Object.keys(EMPTY) as (keyof Fields)[]).some((k) => (a[k] ?? "") !== (customer[k] ?? "")) || a.birthday !== customer.birthday;
   }
 
-  return { f, set, bday, setBday, valid: !!f.firstName.trim(), toInput, isDirty };
+  const errors = contactErrors(f, customer);
+  return { f, set, bday, setBday, errors, valid: !!f.firstName.trim() && !errors.phone && !errors.email, toInput, isDirty };
 }
 
 export type CustomerFormState = ReturnType<typeof useCustomerForm>;
@@ -60,16 +61,17 @@ export function CustomerFormFields({ form, customer, autoFocus = false }: {
   customer: Customer | null;
   autoFocus?: boolean;
 }) {
-  const { f, set, bday, setBday } = form;
+  const { f, set, bday, setBday, errors } = form;
   const inputClass =
     "w-full bg-white border border-border rounded-lg py-2 px-3 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-blue focus:outline-none transition-colors";
   const readOnlyClass = "w-full rounded-lg py-2 px-3 text-sm text-center bg-surface-alt border border-border text-text-secondary font-numeric tabular-nums";
   const labelClass = "block text-xs text-text-secondary mb-1";
   const codePreview = customer?.customerCode || (f.firstName.trim() ? customerCodeBase(f.firstName, f.surname) : "—");
-  const field = (label: string, key: keyof Fields, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+  const field = (label: string, key: keyof Fields, props: React.InputHTMLAttributes<HTMLInputElement> = {}, error: string | null = null) => (
     <div>
       <label className={labelClass}>{label}</label>
       <input className={inputClass} value={f[key] ?? ""} onChange={(e) => set(key, e.target.value as Fields[typeof key])} {...props} />
+      {error && <p className="text-xs text-danger mt-1">{error}</p>}
     </div>
   );
 
@@ -97,8 +99,8 @@ export function CustomerFormFields({ form, customer, autoFocus = false }: {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {field("Mobile Number", "phone", { placeholder: "+91 98765 43210", type: "tel" })}
-        {field("Email", "email", { placeholder: "name@email.com", type: "email" })}
+        {field("Mobile Number", "phone", { placeholder: "+91 98765 43210", type: "tel" }, errors.phone)}
+        {field("Email", "email", { placeholder: "name@email.com", type: "email" }, errors.email)}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -27,7 +27,7 @@ import { CustomerFormFields, useCustomerForm } from "@/components/customers/Cust
 import { calcQuoteTotal } from "@/lib/utils/quote";
 import { confirmStageMove } from "@/components/projects/confirmStageMove";
 import { usePipelineStages } from "@/lib/hooks/usePipelineStages";
-import { CANCELLED, CANCELLED_COLOR, stageColor } from "@/lib/utils/pipeline";
+import { CANCELLED, CANCELLED_COLOR, stageColor, stagePhase } from "@/lib/utils/pipeline";
 import { ProjectFulfilment } from "./ProjectFulfilment";
 import type { Project, ProjectStage, ProjectStageEvent, ProjectMessage, Attachment } from "@/types";
 import { Select } from "@/components/ui/Select";
@@ -373,7 +373,9 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
 
   async function handleCancel() {
     if (!project) return;
-    if (await confirmDialog({ title: "Cancel this record?", message: "It will be removed from the active CRM board.", confirmLabel: "Cancel record", cancelLabel: "Keep it", tone: "danger" })) {
+    if (await confirmDialog({ title: "Cancel this record?", message: project.confirmedAt && stagePhase(stages, project.stage) !== "done"
+      ? "Its products go back into stock, its quote is marked Rejected, and it leaves the active CRM board."
+      : "It will be removed from the active CRM board.", confirmLabel: "Cancel record", cancelLabel: "Keep it", tone: "danger" })) {
       await onSave(project.id, { stage: CANCELLED });
       queryClient.invalidateQueries({ queryKey: ["project-history", project.id] });
     }
@@ -381,7 +383,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
 
   async function handleFieldSave() {
     if (!project || !form) return;
-    if (customer && !customerForm.valid) return toast.error("Customer name is required");
+    if (customer && !customerForm.valid) return toast.error(customerForm.errors.phone ?? customerForm.errors.email ?? "Customer name is required");
     setSavingEdit(true);
     try {
       let customerName = project.customerName;
@@ -444,7 +446,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                 <Pencil size={16} />
               </button>
               <button
-                onClick={async () => { if (await confirmDialog({ title: "Delete this CRM record?", message: "This also removes its stock reservation. It can't be undone.", confirmLabel: "Delete", tone: "danger" })) { onDelete(project.id); onClose(); } }}
+                onClick={async () => { if (await confirmDialog({ title: "Delete this CRM record?", message: "This can't be undone.", confirmLabel: "Delete", tone: "danger" })) { onDelete(project.id); onClose(); } }}
                 aria-label="Delete"
                 title="Delete"
                 className="w-9 h-9 rounded-full flex items-center justify-center text-text-secondary hover:bg-[#F3F5F7] hover:text-text-primary transition-colors hover:!text-danger"
@@ -508,7 +510,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                 value={form.quoteId ?? ""}
                 onChange={(e) => setForm({ ...form, quoteId: e.target.value ? Number(e.target.value) : null })}
                 disabled={!!project.confirmedAt}
-                title={project.confirmedAt ? "Locked — stock is reserved against this quote" : undefined}
+                title={project.confirmedAt ? "Locked — this quote's products were taken from stock" : undefined}
               >
                 <option value="">No quote linked</option>
                 {quotes.map((q) => <option key={q.id} value={q.id}>{q.number} — {q.client}</option>)}

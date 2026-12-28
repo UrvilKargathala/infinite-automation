@@ -18,7 +18,7 @@ export function CrmSummary({ projects, stages }: { projects: Project[]; stages: 
   const tiles: { label: string; value: number; icon: LucideIcon; footer?: React.ReactNode }[] = [
     { label: "Total Active", value: projects.filter((p) => p.stage !== CANCELLED).length, icon: Briefcase },
     { label: "Pre-Sale", value: count("inquiry") + count("preSale"), icon: FileEdit },
-    { label: "In Delivery", value: count("delivery"), icon: Truck, footer: unconfirmed > 0 && <div className="text-xs text-warning mt-1">{unconfirmed} not confirmed, no stock reserved</div> },
+    { label: "In Delivery", value: count("delivery"), icon: Truck, footer: unconfirmed > 0 && <div className="text-xs text-warning mt-1">{unconfirmed} not confirmed, no stock taken</div> },
     {
       label: "Installed This Month",
       value: projects.filter((p) => stagePhase(stages, p.stage) === "done" && inMonth(p.lastStageChange.slice(0, 10), now.getMonth(), now.getFullYear())).length,

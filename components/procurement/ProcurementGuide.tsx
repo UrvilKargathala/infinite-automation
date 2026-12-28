@@ -9,8 +9,8 @@ const STEPS = [
   { icon: Gauge, title: "Set minimum levels", body: "In Stock, use Adjust stock to set the lowest amount you want on hand." },
   { icon: ListChecks, title: "Check the Reorder queue", body: "Products under their minimum show up here with a suggested amount." },
   { icon: FileText, title: "Draft a PO", body: "Tick products from one brand and create a vendor PO." },
-  { icon: Send, title: "Issue it", body: "Issuing sends it to the vendor and counts it as coming." },
-  { icon: PackageCheck, title: "Receive the delivery", body: "Stock goes up and waiting customer orders are filled automatically." },
+  { icon: Send, title: "Issue it", body: "Mark it issued once you have ordered from the vendor. It then counts as coming." },
+  { icon: PackageCheck, title: "Receive the delivery", body: "Stock goes up, and accepted quotes waiting for it take what they need first." },
 ] as const;
 
 /** A short, collapsible "how this page works" strip. Remembers open/closed per browser. */

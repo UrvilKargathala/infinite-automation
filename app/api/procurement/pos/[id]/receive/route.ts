@@ -5,6 +5,7 @@ import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction } from "@/lib/api/audit";
 import { createNotifications } from "@/lib/api/notifications";
+import { fillWaitingOrders } from "@/lib/dealStock";
 import { loadPurchaseOrders, viaTx } from "@/lib/inventoryDb";
 
 /**
@@ -12,7 +13,7 @@ import { loadPurchaseOrders, viaTx } from "@/lib/inventoryDb";
  * Adds each qty to physical stock and to the PO line's received count, writes a GRN row per product to the
  * stock history, then sets the PO to Received (every line in full) or Partially Received.
  * Receiving more than was ordered is allowed — suppliers over-ship — and noted in the audit log.
- * Backordered projects clear on their own: ready/backordered is computed from physical stock.
+ * Accepted orders waiting for these products take what they need straight away, first accepted first served.
  */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const me = await getCurrentAppUser();
@@ -49,22 +50,29 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       const over: string[] = [];
       for (const l of lines) {
         const item = items.get(l.itemId)!;
-        await db.query(`UPDATE vendor_po_items SET qty_received = qty_received + $2 WHERE id = $1`, [l.itemId, l.qty]);
-        await db.query(`UPDATE products SET physical_stock = physical_stock + $2 WHERE id = $1`, [item.product_id, l.qty]);
-        await db.query(
-          `INSERT INTO stock_movements (product_id, delta, reason, note, po_id, user_id) VALUES ($1, $2, 'GRN', $3, $4, $5)`,
-          [item.product_id, l.qty, `Received on ${po.number}`, id, me.id],
-        );
         units += l.qty;
         if (item.qty_received + l.qty > item.qty_ordered) over.push(item.name as string);
       }
+      // A PO lists each product once, so one line is one product.
+      await db.query(
+        `WITH got AS (SELECT * FROM unnest($1::int[], $2::int[]) AS g(item_id, qty)),
+              line AS (
+                UPDATE vendor_po_items i SET qty_received = i.qty_received + g.qty FROM got g WHERE i.id = g.item_id
+                RETURNING i.product_id, g.qty
+              ),
+              shelf AS (UPDATE products p SET physical_stock = p.physical_stock + l.qty FROM line l WHERE p.id = l.product_id)
+         INSERT INTO stock_movements (product_id, delta, reason, note, po_id, user_id)
+         SELECT product_id, qty, 'GRN', $3::text, $4::int, $5::int FROM line`,
+        [lines.map((l) => l.itemId), lines.map((l) => l.qty), `Received on ${po.number}`, id, me.id],
+      );
 
       const [{ complete }] = (await db.query(`SELECT bool_and(qty_received >= qty_ordered) AS complete FROM vendor_po_items WHERE po_id = $1`, [id])).rows;
       const status = complete ? "Received" : "Partially Received";
       await db.query(`UPDATE vendor_pos SET status = $2 WHERE id = $1`, [id, status]);
 
+      const filled = await fillWaitingOrders(db, lines.map((l) => items.get(l.itemId)!.product_id), me.id);
       const [updated] = await loadPurchaseOrders(viaTx(db), [id]);
-      return { updated, units, over, from: po.status as string };
+      return { updated, units, over, from: po.status as string, toOrders: [...filled.values()].reduce((s, n) => s + n, 0) };
     });
 
     await logAction({
@@ -74,7 +82,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       entityId: id,
       entityName: result.updated.number,
       summary: `Received ${plural(result.units, "unit")} on vendor PO ${result.updated.number} (${result.from} → ${result.updated.status})` +
-        (result.over.length > 0 ? ` — over-received: ${result.over.join(", ")}` : ""),
+        (result.over.length > 0 ? ` — over-received: ${result.over.join(", ")}` : "") +
+        (result.toOrders > 0 ? ` — ${plural(result.toOrders, "unit")} went to orders waiting for stock` : ""),
       changes: { before: { status: result.from }, after: { status: result.updated.status } },
       metadata: { received: lines },
       actor: me,
@@ -82,7 +91,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     if (result.updated.createdBy && result.updated.createdBy !== me.id) {
       await createNotifications([result.updated.createdBy], `${me.fullName} received ${plural(result.units, "unit")} on ${result.updated.number} (${result.updated.status})`, "#10B981", `/procurement?open=${id}`);
     }
-    return NextResponse.json(result.updated);
+    return NextResponse.json({ ...result.updated, toOrders: result.toOrders });
   } catch (err) {
     if (err instanceof HttpError) return NextResponse.json({ error: err.message }, { status: err.status });
     throw err;

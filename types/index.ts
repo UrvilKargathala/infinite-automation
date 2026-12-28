@@ -248,7 +248,7 @@ export interface Project {
   stage: ProjectStage;
   createdAt: string;
   lastStageChange: string;
-  /** Set once the deal is confirmed and its quote's items are reserved from stock. */
+  /** Set once the deal is confirmed and its quote's products are taken out of stock. */
   confirmedAt: string | null;
 }
 
@@ -308,7 +308,7 @@ export interface AuditLog {
 
 export type AllocationStatus = "Reserved" | "Shipped" | "Released";
 
-/** Stock reserved for a confirmed project. Outstanding units = qty - shippedQty while Reserved. */
+/** One product on a confirmed project. shippedQty = units already taken out of stock; the rest (Reserved) waits for stock. */
 export interface InventoryAllocation {
   id: number;
   projectId: number;
@@ -348,7 +348,7 @@ export interface StockRow {
   productId: number;
   physical: number;
   minBuffer: number;
-  allocated: number; // outstanding reserved units on confirmed projects
+  allocated: number; // units confirmed projects are still waiting for
   quoted: number;    // units on Draft/Sent quotes
   incoming: number;  // units still to arrive on Issued / Partially Received POs
 }

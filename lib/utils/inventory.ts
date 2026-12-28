@@ -8,7 +8,7 @@ export const PIPELINE_FACTOR = 0.5;
 
 export interface StockInputs {
   physical: number;  // units on the shelf
-  allocated: number; // outstanding units reserved for confirmed projects
+  allocated: number; // units accepted orders are still waiting for (what was in stock has already been taken)
   minBuffer: number; // safety floor from Master
   quoted: number;    // units on open (Draft/Sent) quotes
   incoming: number;  // units ordered on Issued / Partially Received POs, not yet received
@@ -37,6 +37,48 @@ export function stockStatus(i: StockInputs): StockStatus {
   return { ...i, available, low, shortage, bufferGap, pipelineShare, suggested };
 }
 
+/** Units of each product on a quote; a kit line counts as its components (component qty × line qty). */
+export function quoteDemand(sections: { items: { productId: number | null; qty: number; components?: { productId: number; qty: number }[] }[] }[]): Map<number, number> {
+  const need = new Map<number, number>();
+  const add = (id: number, qty: number) => need.set(id, (need.get(id) ?? 0) + qty);
+  for (const s of sections) for (const it of s.items) {
+    if (it.components) it.components.forEach((c) => add(c.productId, c.qty * it.qty));
+    else if (it.productId != null) add(it.productId, it.qty);
+  }
+  return need;
+}
+
+export interface QuoteStockWarning {
+  productId: number;
+  need: number;
+  available: number; // never below 0
+  left: number;      // available after this quote takes its units, never below 0
+  minBuffer: number;
+}
+
+/**
+ * What accepting a quote would do to stock. `short` = it needs more than is available; `belowMinimum` = there is
+ * enough, but it leaves the product under its minimum level (products with no minimum are skipped).
+ * A product is only ever in one list. Warnings only: neither stops a quote being accepted.
+ */
+export function quoteStockWarnings(
+  need: Map<number, number>,
+  byProduct: Map<number, Pick<StockStatus, "available" | "minBuffer">>,
+): { short: QuoteStockWarning[]; belowMinimum: QuoteStockWarning[] } {
+  const short: QuoteStockWarning[] = [];
+  const belowMinimum: QuoteStockWarning[] = [];
+  need.forEach((units, productId) => {
+    if (units <= 0) return;
+    const stock = byProduct.get(productId);
+    const available = Math.max(0, stock?.available ?? 0);
+    const minBuffer = stock?.minBuffer ?? 0;
+    const row = { productId, need: units, available, left: Math.max(0, available - units), minBuffer };
+    if (units > available) short.push(row);
+    else if (minBuffer > 0 && row.left < minBuffer) belowMinimum.push(row);
+  });
+  return { short, belowMinimum };
+}
+
 export interface OutstandingLine {
   id: number;          // allocation id
   productId: number;
@@ -51,8 +93,7 @@ export interface LineFulfilment {
 
 /**
  * First-confirmed, first-served: each product's physical stock is handed to its outstanding
- * reservations in confirmation order. Receiving stock therefore clears backorders on its own —
- * there is no backorder flag to maintain.
+ * orders in the order they were accepted.
  */
 export function splitReadyBackordered(
   lines: OutstandingLine[],

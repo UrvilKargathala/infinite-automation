@@ -9,18 +9,18 @@ import { useAnchoredPopover } from "@/components/ui/useAnchoredPopover";
 export const STOCK_COLUMN_HELP = {
   physical: {
     title: "In warehouse",
-    body: "How many you physically have right now. It goes up when you receive a delivery and down when an order ships. Fix it with Adjust stock.",
+    body: "How many you physically have right now. It goes up when you receive a delivery and down as soon as a quote is accepted. Fix it with Adjust stock.",
     example: "You counted 5 in hand = 5.",
   },
   reserved: {
-    title: "Reserved for orders",
-    body: "Units already promised to customers: their deals are confirmed but not shipped yet. Draft and Sent quotes do not count.",
-    example: "10 = confirmed deals are waiting for 10.",
+    title: "Waiting for stock",
+    body: "Units accepted orders still need because there was not enough stock. They are taken automatically, oldest order first, when stock arrives.",
+    example: "10 = accepted orders are short by 10.",
   },
   free: {
     title: "Available",
-    body: "In warehouse minus reserved for orders — what you can still sell. Red means you have promised more than you have, so you are short by that amount.",
-    example: "In warehouse 5, reserved 10 = −5 (short by 5).",
+    body: "In warehouse minus waiting for stock — what you can still sell. Red means accepted orders need more than you have.",
+    example: "In warehouse 0, waiting 5 = −5 (short by 5).",
   },
   incoming: {
     title: "Coming from vendor",

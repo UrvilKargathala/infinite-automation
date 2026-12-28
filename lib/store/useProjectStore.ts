@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { toast } from "sonner";
 import type { Project, ProjectStage } from "@/types";
+import { refreshDeals } from "@/lib/refreshDeals";
 import { refreshArchitects } from "@/lib/hooks/useArchitects";
 
 interface ProjectStore {
@@ -13,8 +14,8 @@ interface ProjectStore {
   remove: (id: number) => Promise<void>;
   setAll: (projects: Project[]) => void;
   updateStage: (id: number, stage: ProjectStage) => Promise<void>;
-  /** Confirms the deal and reserves its quote's stock. Resolves to an error message, or null on success. */
-  confirm: (id: number) => Promise<string | null>;
+  /** Confirms the deal and takes its quote's products out of stock. Throws with a message if refused. */
+  confirm: (id: number) => Promise<{ taken: number; waiting: number }>;
 }
 
 export const useProjectStore = create<ProjectStore>((set, get) => ({
@@ -62,13 +63,16 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   },
   setAll: (projects) => set({ projects, loaded: true }),
   updateStage: async (id, stage) => {
-    const prevStage = get().projects.find((p) => p.id === id)?.stage;
+    const before = get().projects.find((p) => p.id === id);
+    const prevStage = before?.stage;
     set((s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, stage } : p)) }));
     try {
       const res = await fetch(`/api/projects/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stage }) });
-      if (!res.ok) throw new Error("Failed to update stage");
       const updated = await res.json();
+      if (!res.ok) throw new Error(updated.error);
       set((s) => ({ projects: s.projects.map((p) => (p.id === id ? updated : p)) }));
+      // Cancelling a confirmed deal put its stock back and closed its quote.
+      if (before?.confirmedAt && !updated.confirmedAt) void refreshDeals();
     } catch {
       if (prevStage) set((s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, stage: prevStage } : p)) }));
       toast.error("Couldn't move the project — it's back where it was.");
@@ -76,9 +80,9 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   },
   confirm: async (id) => {
     const res = await fetch(`/api/projects/${id}/confirm`, { method: "POST" });
-    const body = await res.json().catch(() => ({ error: "Couldn't confirm the project" }));
-    if (!res.ok) return (body.error as string) ?? "Couldn't confirm the project";
-    set((s) => ({ projects: s.projects.map((p) => (p.id === id ? body : p)) }));
-    return null;
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error ?? "Couldn't confirm the project");
+    void refreshDeals();
+    return { taken: body.taken, waiting: body.waiting };
   },
 }));

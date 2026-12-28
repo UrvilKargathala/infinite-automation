@@ -13,7 +13,7 @@ import { CustomerTable } from "@/components/customers/CustomerTable";
 import { CustomerModal } from "@/components/customers/CustomerModal";
 import { CustomerDetailPanel } from "@/components/customers/CustomerDetailPanel";
 import type { Customer, CustomerInput, CustomerSegment } from "@/types";
-import { customerFullName, formatSrNo } from "@/lib/utils/customer";
+import { customerFullName, emailError, phoneError, formatSrNo } from "@/lib/utils/customer";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { CustomerTabs } from "@/components/layout/CustomerTabs";
@@ -79,6 +79,7 @@ export default function CustomersPage() {
     };
     const seen = new Set(customers.map((c) => c.name.toLowerCase()));
     let added = 0;
+    const leftBlank: string[] = [];
     try {
       for (const r of rows) {
         // "Name" + optional "Surname" (older exports put the full name in Name, which still works).
@@ -88,18 +89,25 @@ export default function CustomersPage() {
         if (!name || seen.has(name.toLowerCase())) continue;
         seen.add(name.toLowerCase());
         const seg = segments.find((x) => x.toLowerCase() === col(r, "Segment").toLowerCase());
+        // A phone or email that isn't valid is left blank and reported, so one bad cell doesn't stop the import.
+        const phone = col(r, "Mobile") || col(r, "Phone");
+        const email = col(r, "Email");
+        const badPhone = phoneError(phone);
+        const badEmail = emailError(email);
         await add({
           name, firstName, surname, prefix: col(r, "Prefix"), segment: seg ?? "Residential", contactName: col(r, "Contact"),
-          email: col(r, "Email"), phone: col(r, "Mobile") || col(r, "Phone"), architect: col(r, "Architect"), gstNo: col(r, "GST No").toUpperCase(),
+          email: badEmail ? "" : email, phone: badPhone ? "" : phone, architect: col(r, "Architect"), gstNo: col(r, "GST No").toUpperCase(),
           address: col(r, "Address"), city: col(r, "City"), state: col(r, "State"), postcode: col(r, "Postcode"), notes: col(r, "Notes"),
         });
         added++;
+        if (badPhone || badEmail) leftBlank.push(name);
       }
     } catch {
       // error toast already shown by the store
     }
     if (added) toast.success(`${added} customers imported`);
-    else toast.error("No new customers found (needs a Name column; existing names are skipped)");
+    if (leftBlank.length) toast.warning(`Phone or email was not valid, so it was left blank: ${leftBlank.slice(0, 5).join(", ")}${leftBlank.length > 5 ? ` and ${leftBlank.length - 5} more` : ""}`);
+    if (!added) toast.error("No new customers found (needs a Name column; existing names are skipped)");
   }
 
   function handleEdit(c: Customer) {

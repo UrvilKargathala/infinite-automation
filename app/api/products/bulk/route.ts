@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction } from "@/lib/api/audit";
+import { priceError } from "@/lib/utils/productRules";
 import type { Product } from "@/types";
 import type { CurrencyCode } from "@/lib/utils/currency";
 
@@ -18,6 +19,8 @@ export async function POST(req: Request) {
   // Stock columns are optional in the sheet; anything that isn't a whole number ≥ 0 counts as 0.
   const whole = (n: unknown) => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
   const items = body.items;
+  const bad = items.find((p) => priceError({ ...p.prices, INR: p.prices?.INR ?? p.price }));
+  if (bad) return NextResponse.json({ error: `"${bad.name}" has a price below 0. Fix it in the file and import again. Nothing was imported.` }, { status: 400 });
   let count = 0;
   for (const p of items) {
     const rows = await sql`
