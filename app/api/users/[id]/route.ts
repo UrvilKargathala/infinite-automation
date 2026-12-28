@@ -21,7 +21,8 @@ function toUser(row: Record<string, unknown>): User {
   };
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
@@ -136,7 +137,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json(updated);
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "deleteUser")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

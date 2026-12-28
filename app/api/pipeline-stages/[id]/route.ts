@@ -5,7 +5,8 @@ import { logAction } from "@/lib/api/audit";
 import { stageNameError, toStage } from "@/lib/pipelineDb";
 
 /** Rename a custom stage. Records in it move with it; default stages are fixed. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number(params.id);
@@ -50,7 +51,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /** Delete an empty custom stage and close the gap in the ordering. */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number(params.id);

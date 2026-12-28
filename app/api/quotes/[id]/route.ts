@@ -44,7 +44,8 @@ function describeSectionChanges(before: Section[], after: Section[]): string[] {
  * Saves a quote. Moving it to Accepted takes its products out of stock; moving it off Accepted puts them back.
  * While it is accepted on a CRM record its products and quantities are locked, so stock always matches the quote.
  */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const id = Number(params.id);
   const [me, existing, stages] = await Promise.all([
     getCurrentAppUser(),
@@ -154,7 +155,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json({ ...assembled, ...(stock ? { stock } : {}) });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "deleteQuote")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

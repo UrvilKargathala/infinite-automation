@@ -9,7 +9,7 @@ function signedOut() {
   return res;
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (pathname === "/api/login") return NextResponse.next();
 

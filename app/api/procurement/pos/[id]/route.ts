@@ -12,7 +12,8 @@ type Action = "issue" | "cancel" | "close";
  * cancel (Draft/Issued with nothing received), close (Partially Received → Received, i.e. closed short —
  * whatever hasn't arrived stops counting as incoming).
  */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "editStock")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -68,7 +69,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
  * Deletes a PO that never moved stock: a Draft, or a Cancelled one with nothing received. Its product lines go
  * with it (so the products are no longer tied to it). Issued and received POs are kept as the record.
  */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "editStock")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
