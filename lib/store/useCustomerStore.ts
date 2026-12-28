@@ -33,8 +33,9 @@ export const useCustomerStore = create<CustomerStore>((set, get) => ({
   add: async (customer) => {
     const res = await fetch("/api/customers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(customer) });
     if (!res.ok) {
-      toast.error("Failed to add customer");
-      throw new Error("Failed to add customer");
+      const body = await res.json().catch(() => ({}));
+      toast.error(body.error ?? "Failed to add customer");
+      throw new Error(body.error ?? "Failed to add customer");
     }
     const created = await res.json();
     set((s) => ({ customers: [...s.customers, created].sort((a, b) => a.name.localeCompare(b.name)) }));
@@ -44,8 +45,9 @@ export const useCustomerStore = create<CustomerStore>((set, get) => ({
   update: async (id, patch) => {
     const res = await fetch(`/api/customers/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
     if (!res.ok) {
-      toast.error("Failed to update customer");
-      throw new Error("Failed to update customer");
+      const body = await res.json().catch(() => ({}));
+      toast.error(body.error ?? "Failed to update customer");
+      throw new Error(body.error ?? "Failed to update customer");
     }
     const updated = await res.json();
     set((s) => ({ customers: s.customers.map((c) => (c.id === id ? updated : c)).sort((a, b) => a.name.localeCompare(b.name)) }));

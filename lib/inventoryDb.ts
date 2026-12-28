@@ -1,6 +1,5 @@
 import type { PoolClient } from "@neondatabase/serverless";
 import { sql } from "@/lib/db";
-import { splitReadyBackordered } from "@/lib/utils/inventory";
 import type { AllocationStatus, Project, StockRow, VendorPO } from "@/types";
 import type { CurrencyCode } from "@/lib/utils/currency";
 
@@ -11,7 +10,7 @@ export const viaTx = (db: PoolClient): Query => async (text, params) => (await d
 
 /**
  * Every quote line as (section_id, product_id, qty) with kit lines expanded into their components
- * (component qty × line qty). Use it in place of quote_items wherever stock is reserved or demand counted.
+ * (component qty × line qty). Use it in place of quote_items wherever stock is taken or demand counted.
  */
 export const QUOTE_PRODUCT_LINES = `(
   SELECT qi.section_id, qi.product_id, qi.qty FROM quote_items qi WHERE qi.product_id IS NOT NULL
@@ -45,57 +44,29 @@ export interface SlipLine {
   sku: string;
   brand: string;
   qty: number;
-  shippedQty: number;
+  shippedQty: number; // already taken out of stock
   status: AllocationStatus;
-  ready: number;       // can ship now (first-confirmed, first-served across all projects)
-  backordered: number; // outstanding but no stock for it yet
 }
 
-/** The project's reservations, each split into ready vs backordered against current physical stock. */
+/** The project's products: how many were taken from stock (shippedQty) out of how many it needs (qty). */
 export async function loadSlipLines(q: Query, projectId: number): Promise<SlipLine[]> {
-  const own = await q(
+  const rows = await q(
     `SELECT a.id, a.product_id, a.qty, a.shipped_qty, a.status, p.name, p.sku, p.brand
        FROM inventory_allocations a JOIN products p ON p.id = a.product_id
       WHERE a.project_id = $1
       ORDER BY p.brand, p.name`,
     [projectId],
   );
-  if (own.length === 0) return [];
-
-  const productIds = own.map((r) => r.product_id as number);
-  const competing = await q(
-    `SELECT id, product_id, qty - shipped_qty AS outstanding, created_at::text AS created_at
-       FROM inventory_allocations
-      WHERE status = 'Reserved' AND product_id = ANY($1::int[])`,
-    [productIds],
-  );
-  const stock = await q(`SELECT id, physical_stock FROM products WHERE id = ANY($1::int[])`, [productIds]);
-
-  const split = splitReadyBackordered(
-    competing.map((r) => ({
-      id: r.id as number,
-      productId: r.product_id as number,
-      outstanding: r.outstanding as number,
-      createdAt: r.created_at as string,
-    })),
-    new Map(stock.map((r) => [r.id as number, r.physical_stock as number])),
-  );
-
-  return own.map((r) => {
-    const f = split.get(r.id as number) ?? { ready: 0, backordered: 0 };
-    return {
-      allocationId: r.id as number,
-      productId: r.product_id as number,
-      name: r.name as string,
-      sku: r.sku as string,
-      brand: r.brand as string,
-      qty: r.qty as number,
-      shippedQty: r.shipped_qty as number,
-      status: r.status as AllocationStatus,
-      ready: f.ready,
-      backordered: f.backordered,
-    };
-  });
+  return rows.map((r) => ({
+    allocationId: r.id as number,
+    productId: r.product_id as number,
+    name: r.name as string,
+    sku: r.sku as string,
+    brand: r.brand as string,
+    qty: r.qty as number,
+    shippedQty: r.shipped_qty as number,
+    status: r.status as AllocationStatus,
+  }));
 }
 
 /** Every input stockStatus() needs, per product. Pass productIds to load just those. */

@@ -4,6 +4,7 @@ import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction, diffFields } from "@/lib/api/audit";
 import { formatCurrency } from "@/lib/utils/currency";
+import { priceError, skuKey, skuTakenMessage } from "@/lib/utils/productRules";
 import type { Product } from "@/types";
 import type { CurrencyCode } from "@/lib/utils/currency";
 
@@ -38,6 +39,14 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (existing.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const existingPrices = await sql`SELECT * FROM product_prices WHERE product_id = ${id}`;
   const before = toProduct(existing[0], existingPrices);
+
+  const invalid = priceError({ ...body.prices, INR: body.prices?.INR ?? body.price });
+  if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
+  // Only a changed SKU is checked: some older products share one and must stay editable.
+  if (body.sku !== undefined && skuKey(body.sku) && skuKey(body.sku) !== skuKey(before.sku)) {
+    const [clash] = await sql`SELECT name FROM products WHERE lower(trim(sku)) = ${skuKey(body.sku)} AND id <> ${id} LIMIT 1`;
+    if (clash) return NextResponse.json({ error: skuTakenMessage(body.sku, clash.name) }, { status: 409 });
+  }
 
   const merged = { ...before, ...body };
   const rows = await sql`

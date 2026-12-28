@@ -9,7 +9,7 @@ interface Actor {
   role: Role;
 }
 
-interface LogActionInput {
+export interface LogActionInput {
   module: AuditModule;
   action: AuditAction;
   entityType: string;
@@ -24,19 +24,37 @@ interface LogActionInput {
 
 /** Fire-and-forget: never throws, never blocks the caller. */
 export async function logAction(entry: LogActionInput): Promise<void> {
+  await logActions([entry]);
+}
+
+/**
+ * Several entries in one database trip, kept in the order given (each is stamped a millisecond after the one
+ * before, because the log is sorted by time). Like logAction, it never throws.
+ */
+export async function logActions(entries: LogActionInput[]): Promise<void> {
+  if (entries.length === 0) return;
   try {
-    const actor = entry.actor ?? (await getCurrentAppUser());
-    if (!actor) return;
-    const entityId = entry.entityId != null ? String(entry.entityId) : null;
-    await sql`
-      INSERT INTO audit_logs (user_id, user_name, user_role, module, action, entity_type, entity_id, entity_name, summary, changes, metadata)
-      VALUES (
-        ${actor.id}, ${actor.fullName}, ${actor.role}, ${entry.module}, ${entry.action},
-        ${entry.entityType}, ${entityId}, ${entry.entityName ?? null}, ${entry.summary},
-        ${entry.changes ? JSON.stringify(entry.changes) : null},
-        ${entry.metadata ? JSON.stringify(entry.metadata) : null}
-      )
-    `;
+    const fallback = entries.some((e) => !e.actor) ? await getCurrentAppUser() : null;
+    const params: unknown[] = [];
+    const rows: string[] = [];
+    for (const entry of entries) {
+      const actor = entry.actor ?? fallback;
+      if (!actor) continue;
+      const values = [
+        actor.id, actor.fullName, actor.role, entry.module, entry.action, entry.entityType,
+        entry.entityId != null ? String(entry.entityId) : null, entry.entityName ?? null, entry.summary,
+        entry.changes ? JSON.stringify(entry.changes) : null,
+        entry.metadata ? JSON.stringify(entry.metadata) : null,
+      ];
+      rows.push(`(now() + interval '${rows.length} milliseconds', ${values.map((_, i) => `$${params.length + i + 1}`).join(", ")})`);
+      params.push(...values);
+    }
+    if (rows.length === 0) return;
+    await sql.query(
+      `INSERT INTO audit_logs (timestamp, user_id, user_name, user_role, module, action, entity_type, entity_id, entity_name, summary, changes, metadata)
+       VALUES ${rows.join(", ")}`,
+      params,
+    );
   } catch (err) {
     console.error("[audit] failed to log action", err);
   }

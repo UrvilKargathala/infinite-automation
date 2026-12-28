@@ -71,12 +71,12 @@ export function ProjectCard({ project, onClick }: { project: Project; onClick: (
         )}
         {customer?.segment && <span className="truncate">· {customer.segment}</span>}
         {project.confirmedAt && (
-          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-success/15 px-1.5 py-0.5 text-success shrink-0" title={`Confirmed ${displayDate(project.confirmedAt)} — stock reserved`}>
+          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-success/15 px-1.5 py-0.5 text-success shrink-0" title={`Confirmed ${displayDate(project.confirmedAt)} — stock taken`}>
             <Lock size={10} /> Confirmed
           </span>
         )}
         {isUnconfirmed(stages, project) && (
-          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-warning/15 px-1.5 py-0.5 text-warning shrink-0" title="Past Confirm Order, but the deal isn't confirmed — no stock is reserved">
+          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-warning/15 px-1.5 py-0.5 text-warning shrink-0" title="Past Confirm Order, but the deal isn't confirmed — no stock was taken">
             <LockOpen size={10} /> Not confirmed
           </span>
         )}

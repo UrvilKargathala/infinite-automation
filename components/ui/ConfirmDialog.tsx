@@ -10,6 +10,8 @@ export interface ConfirmOptions {
   title: string;
   /** Optional second line with the consequence, e.g. "This can't be undone." */
   message?: string;
+  /** Optional block under the message, e.g. stock warnings. */
+  details?: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   /** "danger" for deletes and cancellations: red button, and Cancel is the focused default. */
@@ -78,6 +80,7 @@ export function ConfirmHost() {
             {options.message && <p className="mt-1 text-sm text-text-secondary leading-relaxed whitespace-pre-line">{options.message}</p>}
           </div>
         </div>
+        {options.details && <div className="mt-4 max-h-[40vh] overflow-y-auto">{options.details}</div>}
         <div className="mt-5 flex items-center justify-end gap-2">
           <ButtonFocus focus={danger}>
             <Button variant="secondary" onClick={() => settle(false)}>{options.cancelLabel ?? "Cancel"}</Button>

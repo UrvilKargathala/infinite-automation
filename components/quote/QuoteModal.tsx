@@ -31,11 +31,17 @@ import { useCurrency } from "@/lib/hooks/useCurrency";
 import { addDays, toISODate, today } from "@/components/ui/calendar";
 import { Price } from "@/components/ui/Price";
 import { Num } from "@/components/ui/Num";
-import { calcLineTotal, calcSectionSubtotal, calcQuoteTotal } from "@/lib/utils/quote";
+import { calcLineTotal, calcSectionSubtotal, calcQuoteTotal, EMPTY_QUOTE_MESSAGE, hasItems } from "@/lib/utils/quote";
 import { printQuote } from "@/lib/utils/quotePdf";
 import { kitBrandLabel, kitContents, kitQuoteLine } from "@/lib/utils/kits";
 import { useKits } from "@/lib/hooks/useKits";
+import { useStock } from "@/lib/hooks/useStock";
+import { useQuoteStockWarnings } from "@/lib/hooks/useQuoteStockWarnings";
+import { plural } from "@/lib/utils/plural";
+import { useProjectStore } from "@/lib/store/useProjectStore";
+import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { KitPickerList } from "./KitPickerList";
+import { StockWarnings } from "./StockWarnings";
 import type { Quote, Section, QuoteItem, QuoteStatus, Product } from "@/types";
 import { DatePicker } from "@/components/ui/DatePicker";
 
@@ -174,19 +180,43 @@ export function QuoteModal({
   }
 
   const [saving, setSaving] = useState(false);
+  // Accepted on a CRM record: its products are already out of stock, so lines are locked until the status changes.
+  const stockTaken = useProjectStore((s) => !!quote && s.projects.some((p) => p.quoteId === quote.id && p.confirmedAt && p.stage !== "Cancelled"));
+  const linesLocked = stockTaken && draft.status === "Accepted";
+
+  // Not relevant once stock is taken, or on an already accepted quote (e.g. an imported past deal): saving takes nothing.
+  const takesNoStock = stockTaken || (quote?.status === "Accepted" && draft.status === "Accepted");
+  const stockWarnings = useQuoteStockWarnings(takesNoStock ? undefined : draft.sections);
+
+  /** Accepting takes stock and un-accepting returns it, so say so first. */
+  function confirmStockChange(): Promise<boolean> {
+    if (draft.status === "Accepted" && quote?.status !== "Accepted") {
+      return confirmDialog({
+        title: "Accept this quote?",
+        message: "Its products are taken out of stock now." + (stockWarnings.short.length > 0 ? " Missing units are taken automatically when stock arrives." : ""),
+        details: <StockWarnings warnings={stockWarnings} />,
+        confirmLabel: "Accept quote",
+      });
+    }
+    if (stockTaken && draft.status !== "Accepted") {
+      return confirmDialog({ title: `Change this quote to ${draft.status}?`, message: "Its products go back into stock and its CRM record is no longer confirmed.", confirmLabel: "Change status", tone: "danger" });
+    }
+    return Promise.resolve(true);
+  }
 
   // Close only once the save has landed, so the list behind already shows the new amount; on failure keep the draft.
   async function handleSave() {
     if (!draft.client.trim() || saving) return;
+    if (!hasItems(draft.sections)) { toast.error(EMPTY_QUOTE_MESSAGE); return; }
+    if (!(await confirmStockChange())) return;
     setSaving(true);
     try {
-      if (quote) {
-        await update(quote.id, draft);
-        toast.success("Quote updated");
-      } else {
-        await add(draft);
-        toast.success("Quote created");
-      }
+      const change = quote ? await update(quote.id, draft) : await add(draft);
+      const saved = quote ? "Quote updated" : "Quote created";
+      if (change?.waiting) toast.warning(`${saved}. ${plural(change.taken ?? 0, "unit")} taken from stock, ${change.waiting} waiting for stock`);
+      else if (change?.taken) toast.success(`${saved}. ${plural(change.taken, "unit")} taken from stock`);
+      else if (change?.returned) toast.success(`${saved}. ${plural(change.returned, "unit")} returned to stock`);
+      else toast.success(saved);
       onClose();
     } catch (err) {
       toast.error(err instanceof Error && err.message ? err.message : "Couldn't save the quote");
@@ -270,6 +300,13 @@ export function QuoteModal({
         </div>
       </div>
 
+      {isEditing && linesLocked && (
+        <div className="mb-4 rounded-xl bg-brand-tint px-3 py-3 text-sm text-text-secondary">
+          This quote is accepted and its products are out of stock already. Change the status to edit them.
+        </div>
+      )}
+      {isEditing && <StockWarnings warnings={stockWarnings} className="mb-4" />}
+
       {/* Sections */}
       <div className="space-y-4">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -279,7 +316,7 @@ export function QuoteModal({
                 key={section.id}
                 section={section}
                 sectionIndex={si}
-                isEditing={isEditing}
+                isEditing={isEditing && !linesLocked}
                 currency={draft.currency}
                 allCategories={allCategories()}
                 brandsByCategory={brandsByCategory}
@@ -295,7 +332,7 @@ export function QuoteModal({
           </SortableContext>
         </DndContext>
 
-        {isEditing && (
+        {isEditing && !linesLocked && (
           <button
             onClick={() => patchDraft({ sections: [...draft.sections, emptySection()] })}
             className="w-full py-3 border-2 border-dashed border-border rounded-2xl text-sm text-text-secondary hover:border-brand-blue hover:text-brand-blue transition-colors flex items-center justify-center gap-2"
@@ -384,6 +421,7 @@ function SortableSection({
   const [selectedKits, setSelectedKits] = useState(() => new Map<number, number>());
   const { kits } = useKits();
   const products = useProductStore((s) => s.products);
+  const { byProduct: stock } = useStock();
   const productsById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const isKits = pickerCat === KITS;
 
@@ -537,6 +575,9 @@ function SortableSection({
                       <div className="text-sm text-text-primary truncate">{p.name}</div>
                       {p.sku && <div className="text-xs text-text-muted font-numeric">{p.sku}</div>}
                     </div>
+                    {stock.has(p.id) && (
+                      <span className={`text-xs shrink-0 ${stock.get(p.id)!.available > 0 ? "text-text-muted" : "text-danger"}`}><Num>{Math.max(0, stock.get(p.id)!.available)}</Num> available</span>
+                    )}
                     {selectedQty.has(p.id) && pickerCat.includes("Controller") && (
                       <input
                         type="number"

@@ -16,6 +16,7 @@ import { TablePageSkeleton } from "@/components/ui/TablePageSkeleton";
 import type { Product } from "@/types";
 import { CURRENCY_CODES, priceIn, type CurrencyCode } from "@/lib/utils/currency";
 import { useCurrency } from "@/lib/hooks/useCurrency";
+import { repeatedSkus } from "@/lib/utils/productRules";
 import * as XLSX from "xlsx";
 import { Select } from "@/components/ui/Select";
 import { MasterTabs } from "@/components/master/MasterTabs";
@@ -154,7 +155,11 @@ export default function MasterPage() {
       if (items.length === 0) {
         toast.error("No valid products found in file");
       } else {
-        bulkAdd(items, file.name).then(() => toast.success(`${items.length} products imported`)).catch(() => {
+        const repeated = repeatedSkus(items, products);
+        bulkAdd(items, file.name).then(() => {
+          toast.success(`${items.length} products imported`);
+          if (repeated.length) toast.warning(`Some products now share a SKU: ${repeated.slice(0, 5).join(", ")}${repeated.length > 5 ? ` and ${repeated.length - 5} more` : ""}`);
+        }).catch(() => {
           // error toast already shown by the store
         });
       }
@@ -179,7 +184,7 @@ export default function MasterPage() {
       }
       const st = stock.get(p.id);
       row["Physical Stock"] = st?.physical ?? 0;
-      row["Reserved"] = st?.allocated ?? 0;
+      row["Waiting for stock"] = st?.allocated ?? 0;
       row["Available"] = st?.available ?? 0;
       row["Min Buffer"] = st?.minBuffer ?? 0;
       row.Status = p.status;

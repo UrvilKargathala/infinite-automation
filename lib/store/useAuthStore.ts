@@ -35,6 +35,11 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const res = await fetch("/api/me");
+      if (res.status === 401) {
+        // Signed out, expired, deactivated or deleted. A full reload also clears everything held in memory.
+        window.location.assign("/login");
+        return;
+      }
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         set({ loading: false, loaded: true, error: body.error ?? "Failed to load account", user: null });

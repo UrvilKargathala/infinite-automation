@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { signSession, SESSION_COOKIE } from "@/lib/session";
+import { signSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
 import { logAction } from "@/lib/api/audit";
 import { verifyPassword } from "@/lib/password";
 import type { Role } from "@/types";
 
 export const dynamic = "force-dynamic";
-
-// Legacy shared password: only for users who have not been given their own password yet.
-const LOGIN_PASSWORD = "IA@2026";
 
 export async function POST(req: Request) {
   const { email, password } = (await req.json()) as { email?: string; password?: string };
@@ -17,11 +14,8 @@ export async function POST(req: Request) {
   }
   const rows = await sql`SELECT * FROM users WHERE lower(email) = ${email.toLowerCase().trim()}`;
   const user = rows[0];
-  const ok = user
-    ? user.password_hash
-      ? await verifyPassword(password, user.password_hash as string)
-      : password === LOGIN_PASSWORD
-    : false;
+  // A user with no password set can't sign in until an admin sets one in User Management.
+  const ok = user?.password_hash ? await verifyPassword(password, user.password_hash as string) : false;
   if (!user || !ok) {
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
@@ -37,7 +31,7 @@ export async function POST(req: Request) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: SESSION_MAX_AGE,
   });
 
   await logAction({

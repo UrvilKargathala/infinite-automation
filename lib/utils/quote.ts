@@ -6,6 +6,12 @@ export function generateQuoteNumber(seq: number): string {
   return `IA-Q-${year}-${String(seq).padStart(3, "0")}`;
 }
 
+export const EMPTY_QUOTE_MESSAGE = "Add at least one product or kit before saving the quote";
+
+export function hasItems(sections: Section[] | undefined): boolean {
+  return !!sections?.some((s) => s.items.length > 0);
+}
+
 export function calcLineTotal(qty: number, price: number, discount: number): number {
   return qty * price * (1 - discount / 100);
 }

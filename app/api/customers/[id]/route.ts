@@ -4,7 +4,7 @@ import { ensureArchitect } from "@/lib/architectsDb";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { logAction, diffFields } from "@/lib/api/audit";
 import { toCustomer } from "@/lib/customersDb";
-import { customerFullName } from "@/lib/utils/customer";
+import { contactErrors, customerFullName } from "@/lib/utils/customer";
 import type { Customer, CustomerInput } from "@/types";
 
 const pickAudited = (c: Customer) => ({
@@ -32,11 +32,10 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 }
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const me = await getCurrentAppUser();
   const id = Number(params.id);
   const body = (await req.json()) as Partial<CustomerInput>;
 
-  const existing = await sql`SELECT * FROM customers WHERE id = ${id}`;
+  const [me, existing] = await Promise.all([getCurrentAppUser(), sql`SELECT * FROM customers WHERE id = ${id}`]);
   if (existing.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const current = toCustomer(existing[0]);
   const merged = { ...current, ...body };
@@ -47,6 +46,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
   merged.name = customerFullName(merged.firstName, merged.surname);
   if (!merged.name) return NextResponse.json({ error: "Name is required" }, { status: 400 });
+  const bad = contactErrors(merged, current);
+  if (bad.phone || bad.email) return NextResponse.json({ error: bad.phone ?? bad.email }, { status: 400 });
 
   const rows = await sql`
     UPDATE customers SET name = ${merged.name}, prefix = ${merged.prefix}, first_name = ${merged.firstName.trim()},
@@ -58,7 +59,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     RETURNING *
   `;
   const updated = toCustomer(rows[0]);
-  await ensureArchitect(updated.architect, `customer ${updated.name}`);
+  const after: Promise<void>[] = [ensureArchitect(updated.architect, `customer ${updated.name}`)];
 
   if (me) {
     const changes = diffFields(
@@ -66,7 +67,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       pickAudited(updated)
     );
     if (changes) {
-      await logAction({
+      after.push(logAction({
         module: "CRM",
         action: "update",
         entityType: "customer",
@@ -75,9 +76,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         summary: `Updated customer ${updated.name}`,
         changes,
         actor: me,
-      });
+      }));
     }
   }
+  await Promise.all(after);
 
   return NextResponse.json(updated);
 }

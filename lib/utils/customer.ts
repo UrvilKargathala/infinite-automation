@@ -41,3 +41,25 @@ export function customerSiteAddress(c: { address: string; city: string; state: s
   const region = [c.state, c.postcode].filter(Boolean).join(" ");
   return [c.address, c.city, region].map((p) => p.trim()).filter(Boolean).join(", ");
 }
+
+/** Phone: digits and the usual separators, at least 6 digits (two numbers split by "/" are fine). Empty is allowed. */
+export function phoneError(phone: string): string | null {
+  const p = phone.trim();
+  if (!p) return null;
+  return /^[\d\s+()./,-]+$/.test(p) && p.replace(/\D/g, "").length >= 6 ? null : "Enter a valid phone number";
+}
+
+export function emailError(email: string): string | null {
+  const e = email.trim();
+  return !e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? null : "Enter a valid email, like name@email.com";
+}
+
+/** Checks the phone and email that are new or changed, so an older customer with a bad one can still be edited. */
+export function contactErrors(next: { phone?: string; email?: string }, saved?: { phone: string; email: string } | null): { phone: string | null; email: string | null } {
+  const phone = next.phone ?? "";
+  const email = next.email ?? "";
+  return {
+    phone: phone.trim() === (saved?.phone ?? "").trim() ? null : phoneError(phone),
+    email: email.trim() === (saved?.email ?? "").trim() ? null : emailError(email),
+  };
+}

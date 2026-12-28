@@ -36,7 +36,7 @@ const LEVEL_BADGE: Record<StockLevel, string> = {
 
 const control = "glass-control border border-border rounded-lg py-2.5 px-3 text-sm text-text-primary focus:border-brand-blue focus:outline-none";
 
-/** Every product's stock in plain words: in warehouse, reserved, available, coming from vendor, minimum level — with Adjust stock. */
+/** Every product's stock in plain words: in warehouse, waiting for stock, available, coming from vendor, minimum level — with Adjust stock. */
 export function StockTable({ view, onViewChange }: { view: StockView; onViewChange: (v: StockView) => void }) {
   const products = useProductStore((s) => s.products);
   const role = useAuthStore((s) => s.user?.role ?? "Purchase");
@@ -87,7 +87,7 @@ export function StockTable({ view, onViewChange }: { view: StockView; onViewChan
         const s = byProduct.get(p.id);
         return {
           Product: p.name, SKU: p.sku, Brand: p.brand, Category: p.category,
-          "In warehouse": s?.physical ?? 0, "Reserved for orders": s?.allocated ?? 0, Available: s?.available ?? 0,
+          "In warehouse": s?.physical ?? 0, "Waiting for stock": s?.allocated ?? 0, Available: s?.available ?? 0,
           "Coming from vendor": s?.incoming ?? 0, "Minimum level": s?.minBuffer ?? 0, Status: STOCK_LEVEL_LABEL[stockLevel(s)],
         };
       }),
@@ -128,7 +128,7 @@ export function StockTable({ view, onViewChange }: { view: StockView; onViewChan
             <tr className="bg-surface-alt">
               <th className={th}>Product</th><th className={th}>SKU</th><th className={th}>Brand</th><th className={th}>Category</th>
               <th className={th}><StockColumnHeading column="physical">In warehouse</StockColumnHeading></th>
-              <th className={th}><StockColumnHeading column="reserved">Reserved</StockColumnHeading></th>
+              <th className={th}><StockColumnHeading column="reserved">Waiting</StockColumnHeading></th>
               <th className={th}><StockColumnHeading column="free">Available</StockColumnHeading></th>
               <th className={th}><StockColumnHeading column="incoming">Coming</StockColumnHeading></th>
               <th className={th}><StockColumnHeading column="buffer">Minimum</StockColumnHeading></th>
@@ -154,7 +154,7 @@ export function StockTable({ view, onViewChange }: { view: StockView; onViewChan
                   <td className={td}><Num className="text-text-secondary">{s?.allocated ?? 0}</Num></td>
                   <td className={td}><Num className={(s?.available ?? 0) < 0 ? "text-danger" : "text-text-primary"}>{s?.available ?? 0}</Num></td>
                   <td className={td}><Num className={s?.incoming ? "text-brand-blue" : "text-text-muted"}>{s?.incoming ?? 0}</Num></td>
-                  <td className={td}><MinLevelCell productId={p.id} value={s?.minBuffer ?? 0} editable={canAdjust} /></td>
+                  <td className={td}><MinLevelCell productId={p.id} value={s?.minBuffer ?? 0} available={s?.available ?? 0} editable={canAdjust} /></td>
                   <td className={td}>
                     <span className={`inline-flex px-2.5 py-1 rounded-full text-xs whitespace-nowrap ${LEVEL_BADGE[stockLevel(s)]}`}>
                       {STOCK_LEVEL_LABEL[stockLevel(s)]}

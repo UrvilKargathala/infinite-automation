@@ -49,7 +49,7 @@ export function stagesCompletedBy(stages: PipelineStage[], from: ProjectStage, t
   return ordered.slice(i, j);
 }
 
-/** In Confirm Order or later, but the deal was never confirmed, so no stock is reserved for it. */
+/** In Confirm Order or later, but the deal was never confirmed, so no stock was taken for it. */
 export function isUnconfirmed(stages: PipelineStage[], p: Pick<Project, "stage" | "confirmedAt">): boolean {
   if (p.confirmedAt) return false;
   const phase = stagePhase(stages, p.stage);

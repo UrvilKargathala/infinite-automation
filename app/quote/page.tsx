@@ -131,7 +131,7 @@ export default function QuotePage() {
     const parsed = parseQuotes(await file.arrayBuffer(), products, customers, currency, kits);
     if (parsed.length === 0) return toast.error("No valid quotes found (check Client and SKU/Product Name columns)");
     try {
-      for (const q of parsed) await add(q);
+      for (const q of parsed) await add(q, true);
       toast.success(`${parsed.length} quotes imported`);
     } catch {
       toast.error("Import failed part-way. Check the list and retry.");
