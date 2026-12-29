@@ -144,7 +144,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
 
 /**
  * Removes a user's access for good but keeps what they wrote (see lib/usersDb.ts): their chat messages stay under
- * their name. Complaints still waiting on them become unassigned, so someone else can pick them up.
+ * their name. Complaints and open tasks still with them become unassigned, so someone else can pick them up; whoever
+ * gave the task is told.
  */
 export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -160,7 +161,20 @@ export async function DELETE(_req: Request, props: { params: Promise<{ id: strin
 
   await sql`
     WITH unread AS (DELETE FROM notifications WHERE user_id = ${id}),
-         waiting AS (UPDATE complaints SET engineer_id = NULL WHERE engineer_id = ${id} AND status = 'Pending')
+         waiting AS (UPDATE complaints SET engineer_id = NULL WHERE engineer_id = ${id} AND status = 'Pending'),
+         tasks_left AS (
+           UPDATE tasks SET assigned_to = NULL WHERE assigned_to = ${id} AND status IN ('To do', 'Waiting for check')
+           RETURNING id, number, title, created_by
+         ),
+         task_history AS (
+           INSERT INTO task_events (task_id, kind, note, user_name)
+           SELECT id, 'assigned', ${`${deleted.fullName} was deleted, so this needs someone new`}, ${me.fullName} FROM tasks_left
+         ),
+         tell_givers AS (
+           INSERT INTO notifications (user_id, text, color, href)
+           SELECT created_by, number || ' (' || title || ') needs someone new: ' || ${deleted.fullName}::text || ' was deleted', '#F59E0B', '/tasks?open=' || id
+             FROM tasks_left WHERE created_by <> ${id}
+         )
     UPDATE users SET status = 'Inactive', email = ${`deleted-user-${id}${DELETED_EMAIL_DOMAIN}`}, password_hash = NULL,
       ticket_alerts = false, quote_alerts = false
     WHERE id = ${id}

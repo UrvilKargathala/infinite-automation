@@ -11,7 +11,7 @@ For all visual, color, typography, and component-styling rules see the companion
 **Name:** Infinite Automation Dashboard
 **Purpose:** Internal operations dashboard for Infinite Automation (infiniteautomation.com.au), a Melbourne-based smart home and building automation company.
 **Users:** Internal team — Super Admin, Admin, Purchase.
-**Modules:** Dashboard, CRM (CRM | Complaints tabs — the CRM tab is the Kanban pipeline, internally the `projects` table/routes). **Tickets was removed from the UI** (no tab, sidebar item, bell row, search group or Dashboard card; `/tickets` redirects to `/crm` in `next.config.js`); its tables, API routes and components stay in the codebase, unused — don't re-add Tickets anywhere without asking,  Customers, Quote, Master File, Procurement, User Management, Audit Log.
+**Modules:** Dashboard, CRM (CRM | Complaints | Tasks tabs — the CRM tab is the Kanban pipeline, internally the `projects` table/routes). **Tickets was removed from the UI** (no tab, sidebar item, bell row, search group or Dashboard card; `/tickets` redirects to `/crm` in `next.config.js`); its tables, API routes and components stay in the codebase, unused — don't re-add Tickets anywhere without asking,  Customers, Quote, Master File, Procurement, User Management, Audit Log.
 **Navigation style:** White left sidebar (grouped nav with count badges) plus a light header strip; solid white cards on a plain light grey page, one blue (`#1C5FCC`). See DESIGN_SYSTEM.md.
 
 The company sells hardware (smart switches, controllers, cameras, sensors, Unifi networking gear) and installation services across 6 customer segments: Residential, Hospitality, Government / Council, Retail, Healthcare / Aged Care, Industrial.
@@ -54,6 +54,16 @@ Do NOT introduce: Material UI, Chakra, Ant Design, Redux, styled-components, emo
 - Age: a pending complaint shows "Nd open", orange from 3 days, red from 7 (`complaintAge()` and the thresholds in `lib/utils/complaints.ts`); a completed one shows "fixed in Nd".
 - Gate with `can(role, "manageComplaints")`; non-admins only ever see complaints where they are the engineer (enforced in the API).
 - Notifications carry an `href`; complaint notifications link to `/complaints?open=<id>`, which opens that complaint's panel.
+
+### Tasks (CRM → Tasks tab, `/tasks`)
+- Any user gives a task to an active user (or themself): title, details, due date, priority (the ticket priorities) and an optional CRM record. Numbered `TSK-0001`. Statuses: `To do`, `Waiting for check`, `Done`, `Cancelled`. Not the same as Tickets.
+- Flow: the assigned person marks it done with a required note → the giver is told and either **finalises** it or **sends it back** with a reason (back to To do, tagged "Sent back"). The giver can also edit, reassign (starts again at To do), cancel or reopen; cancel and reopen need a reason. A task given to yourself closes without a check.
+- **Nobody checks their own work.** An admin can step in on any task, except one assigned to themself while its giver is active. When the giver has left, the admins are told and check it.
+- The giver and the assigned person see a task; admins see all. All of these rules live in `lib/utils/tasks.ts` (`canSeeTask`, `canManageTask`, `needsCheckBy`), shared by the page and the API. Never repeat them in a component.
+- `lib/taskSteps.ts` says what each step changes, who is told and what is audited (module `CRM`, entity `task`); every step also writes a `task_events` row (History). Steps run in `withTransaction()` on the locked row; edits send `base`.
+- Tasks store user **ids** (`assigned_to`, `created_by`), so a rename needs no sync. Deleting a user unassigns their open tasks and tells the givers.
+- Linked tasks show in the CRM record's Details (`components/projects/ProjectTasks.tsx`), which passes `projectId` to the same `TaskModal`.
+- Migration: `db/migrate-tasks.mjs` (only adds tables; run it on a database before deploying the code). Design: `docs/superpowers/specs/2026-12-29-crm-tasks-design.md`.
 
 ### Customers
 - Add/Edit Customer fields: SR No (the id, shown as `0017`), Customer Code, Prefix, Name*, Surname, Mobile Number, Email, Architect Name, GST No, Address, City, State, Postcode, Birthday, plus Segment.
@@ -148,6 +158,9 @@ When adding a product to a quote, the picker cascades: user picks **Brand** firs
 | Raise / edit / reassign / cancel / reopen / delete complaints | Yes | Yes | No |
 | Complete a complaint assigned to you | Yes | Yes | Yes |
 | See complaints | All | All | Only assigned to them |
+| Give a task to anyone | Yes | Yes | Yes |
+| See tasks | All | All | Only given by or to them |
+| Edit / finalise / send back / cancel / reopen a task | Yes | Yes | Only ones they gave |
 | View User Management | Yes | Yes | No |
 | Create Purchase user | Yes | Yes | — |
 | Create Admin | Yes | No | — |
@@ -168,6 +181,7 @@ Enforce this in the UI (hide/disable actions via `can(role, action)`) and again 
   /dashboard/page.tsx
   /tickets/page.tsx
   /crm/page.tsx             (CRM board — old /projects links redirect here)
+  /tasks/page.tsx           (CRM → Tasks)
   /quote/page.tsx
   /master/page.tsx
   /procurement/page.tsx     (Additive — Inventory & Procurement)
@@ -183,6 +197,7 @@ Enforce this in the UI (hide/disable actions via `can(role, action)`) and again 
   /dashboard                (KpiCard, RevenueChart, SegmentPie, StageBar, ActivityFeed)
   /tickets                  (KanbanBoard, KanbanColumn, TicketCard, TicketModal, TicketPanel, AssigneeStack)
   /projects                 (KanbanBoard, KanbanColumn, ProjectCard, ProjectModal, ProjectPanel, StageModal, CrmSummary — the CRM page; reuses AssigneeStack from /tickets)
+  /tasks                    (TasksPageClient, TaskTable, TaskPanel, TaskActions, TaskModal)
   /quote                    (QuoteTable, QuoteModal, SectionBlock, ProductPicker, KitPickerList, QuotePrintView)
   /master                   (ProductTable, ProductModal, BrandFilter, MasterTabs, KitsPageClient, KitModal, KitComponentsEditor)
   /users                    (UserTable, UserModal, RoleBadge)
@@ -252,7 +267,7 @@ DESIGN_SYSTEM.md
   - Stock changes happen only inside `withTransaction()` (`lib/db.ts`, Pool + `SELECT … FOR UPDATE`; the Neon HTTP `sql` client cannot lock) and each writes a `stock_movements` row (GRN / SHIP / ADJUST). Audit module: `Inventory`.
   - One PO per brand (brand = vendor). Receiving over the ordered quantity is allowed and noted in the audit log; a partially received PO can be closed short.
   - A PO that never moved stock — a **Draft**, or a **Cancelled** one with nothing received — can be deleted from the Vendor POs tab (`DELETE /api/procurement/pos/[id]`, audited). Issued and received POs are kept as the record. A product can't be deleted while a PO, reservation or kit still references it (the DB reports ON DELETE RESTRICT as `23001`; the products API turns it into a plain message).
-- **Additive (post-Phase 7):** Notification bell panel — two parts. **Needs attention** (`useAttention()` in `lib/hooks/useAttention.ts`) is live counts of work waiting on the signed-in user, one row per module (pending complaints, unread CRM chats, open tickets, quotes to follow up, items to reorder, and new audit entries for admins), each a shortcut to its page; counts are derived from data the app already holds or polls, never stored, and the headline total leaves out audit entries. Below it, the **notification feed** has filter chips (All, Unread, then only the modules present). A notification's module is read from its `href` (`notificationModule()` in `lib/utils/notifications.ts`), so any new notification should pass an `href` to its module's page. **Who gets notified** (helpers in `lib/api/notifications.ts`): a ticket or CRM record **assigned** to someone (new or reassigned) tells that person; a ticket or record **moving status/stage** tells its assignee; **Confirm** in the CRM tells the assignee and sends the same quote-accepted alert as the Quote page (`notifyQuoteStatus`); **receiving a PO delivery** tells whoever raised the PO. The person who made the change is never notified. Links use `?open=<id>`.
+- **Additive (post-Phase 7):** Notification bell panel — two parts. **Needs attention** (`useAttention()` in `lib/hooks/useAttention.ts`) is live counts of work waiting on the signed-in user, one row per kind of work (pending complaints, tasks to do, tasks to check, unread CRM chats, open tickets, quotes to follow up, items to reorder, and new audit entries for admins), each a shortcut to its page; counts are derived from data the app already holds or polls, never stored, and the headline total leaves out audit entries. Below it, the **notification feed** has filter chips (All, Unread, then only the modules present). A notification's module is read from its `href` (`notificationModule()` in `lib/utils/notifications.ts`), so any new notification should pass an `href` to its module's page. **Who gets notified** (helpers in `lib/api/notifications.ts`): a ticket or CRM record **assigned** to someone (new or reassigned) tells that person; a ticket or record **moving status/stage** tells its assignee; **Confirm** in the CRM tells the assignee and sends the same quote-accepted alert as the Quote page (`notifyQuoteStatus`); **receiving a PO delivery** tells whoever raised the PO. The person who made the change is never notified. Links use `?open=<id>`.
 - **Additive (post-Phase 7):** Audit Log — an append-only `audit_logs` table records every meaningful create/update/delete/import/export/status-change/stage-change/login/logout/role-change across Master, CRM (Tickets), Quote, Projects, User Management, and Auth. Logged via `logAction()` in `/lib/api/audit.ts`, called directly from each mutating API route right after its DB write (no separate data-access layer — this app has none, so the logger is the one new shared piece, not a new architectural layer). The `/audit` page (Super Admin/Admin only, gated in middleware via the session cookie's embedded role, and again server-side via `can(role, "viewAuditLog")` on every read route) supports filtering, search, cursor-paginated infinite scroll, a detail modal with before/after diffs, and CSV export (`can(role, "exportAuditLog")`, Super Admin only). The Dashboard's "Recent activity" card and the notification panel's unread-count row both read live from this table for Super Admin/Admin; Purchase users see the original ticket/quote-derived activity feed instead, since Purchase users cannot access the audit log itself.
 
 Do not build features from a later phase during an earlier one. If a prompt asks for something out of phase, flag it back to the user.
@@ -284,6 +299,6 @@ Do not build features from a later phase during an earlier one. If a prompt asks
 
 ## Global search and "open this record" links
 
-- The header search (`components/layout/SearchPanel.tsx`) covers tickets, CRM records, complaints, customers, quotes, products, kits, vendor POs and (admins) users, and a result opens **that record**, not just its page.
-- Every page opens a record from `?open=<id>`: CRM, Tickets and Complaints read it themselves; Quote (view), Customers (detail panel), Master File (edit), Kits (edit), Users (edit) and Procurement (Vendor POs tab) use `useOpenParam()` in `lib/hooks/useOpenParam.ts`. Search fires the `ia:open` event when the result is on the page you're already on. New list pages should do the same.
-- Every list page has an **Export** (Excel) button, using `exportSheet()` in `lib/utils/tableExport.ts` for new ones: Complaints, Users, and the Procurement Stock, Reorder queue and Vendor POs tables as well as the older ones.
+- The header search (`components/layout/SearchPanel.tsx`) covers CRM records, complaints, tasks, customers, quotes, products, kits, vendor POs and (admins) users, and a result opens **that record**, not just its page.
+- Every page opens a record from `?open=<id>`: CRM, Tickets, Complaints and Tasks read it themselves; Quote (view), Customers (detail panel), Master File (edit), Kits (edit), Users (edit) and Procurement (Vendor POs tab) use `useOpenParam()` in `lib/hooks/useOpenParam.ts`. Search fires the `ia:open` event when the result is on the page you're already on. New list pages should do the same.
+- Every list page has an **Export** (Excel) button, using `exportSheet()` in `lib/utils/tableExport.ts` for new ones: Complaints, Tasks, Users, and the Procurement Stock, Reorder queue and Vendor POs tables as well as the older ones.
