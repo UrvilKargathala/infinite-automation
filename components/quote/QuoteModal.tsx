@@ -236,7 +236,7 @@ export function QuoteModal({
             {!saved && <Button variant="ghost" onClick={onClose} disabled={form.state.kind === "saving"}>Cancel</Button>}
             {quote && form.changedSinceOpen && !form.conflict && <Button variant="ghost" onClick={handleUndo} disabled={saving}>Undo changes</Button>}
             <Button variant="secondary" icon={Printer} onClick={handlePrint}>Print / PDF</Button>
-            <Button onClick={handleSave} disabled={!draft.client.trim() || !draft.customerId || saving || form.conflict}>
+            <Button onClick={handleSave} disabled={form.waitingFor === "a client" || saving || form.conflict}>
               {saving ? "Saving…" : saveLabel}
             </Button>
           </>
@@ -254,6 +254,7 @@ export function QuoteModal({
           <CustomerPicker
             label="Client"
             value={draft.customerId}
+            deletedName={saved && !draft.customerId ? draft.client : undefined}
             onChange={(id, name) => patchDraft({ customerId: id, client: name })}
           />
         ) : (

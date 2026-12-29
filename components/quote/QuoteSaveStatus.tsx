@@ -8,7 +8,7 @@ export function QuoteSaveStatus({ form, saveLabel }: { form: ReturnType<typeof u
   const { text, bad = false } = ((): { text: string; bad?: boolean } => {
     if (state.kind === "saving") return { text: "Saving…" };
     if (state.kind === "error" && state.conflict) return { text: state.message, bad: true };
-    if (unsaved && saved && problem) return { text: `Not saved. ${problem}`, bad: true };
+    if (saved && problem && (unsaved || statusChanged)) return { text: `Not saved. ${problem}`, bad: true };
     if (unsaved && state.kind === "error" && state.offline) return { text: "Not saved. Trying again every few seconds.", bad: true };
     if (unsaved && state.kind === "error" && state.draft === draft) return { text: `Not saved. ${state.message}`, bad: true };
     if (statusChanged) return { text: `Press ${saveLabel} to change the status to ${draft.status}` };
