@@ -31,6 +31,7 @@ import { confirmStageMove } from "@/components/projects/confirmStageMove";
 import { usePipelineStages } from "@/lib/hooks/usePipelineStages";
 import { CANCELLED, CANCELLED_COLOR, stageColor, stagePhase } from "@/lib/utils/pipeline";
 import { ProjectFulfilment } from "./ProjectFulfilment";
+import { ProjectTasks } from "./ProjectTasks";
 import type { Project, ProjectStage, ProjectStageEvent, ProjectMessage, Attachment } from "@/types";
 import { Select } from "@/components/ui/Select";
 import { useAssignees } from "@/lib/hooks/useAssignees";
@@ -113,6 +114,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
   // Chat is the main view (CRM conversation); Details is one tap away via the info button.
   const [activeTab, setActiveTab] = useState<"details" | "chat">("chat");
   const [starredOnly, setStarredOnly] = useState(false);
+  const [addingTask, setAddingTask] = useState(false);
 
   const [text, setText] = useState("");
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -143,6 +145,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
     setEditing(false);
     setActiveTab("chat");
     setStarredOnly(false);
+    setAddingTask(false);
     setText("");
     files.clear();
     setReplyingTo(null);
@@ -262,6 +265,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
+      if (addingTask) return; // the task form on top handles its own keys
       if (e.key === "Escape") {
         if (preview) setPreview(null);
         else if (searchOpen) { setSearchOpen(false); setSearchQuery(""); }
@@ -274,7 +278,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
     }
     if (open) document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
-  }, [open, preview, searchOpen]);
+  }, [open, preview, searchOpen, addingTask]);
 
   useEffect(() => {
     if (menuOpenId === null) return;
@@ -584,6 +588,8 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
             )}
 
             <ProjectFulfilment project={project} />
+
+            <ProjectTasks projectId={project.id} adding={addingTask} setAdding={setAddingTask} />
 
             <div>
               <div className="text-xs text-text-muted mb-1">Notes</div>

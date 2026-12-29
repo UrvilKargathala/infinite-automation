@@ -1,6 +1,6 @@
 import type { AppNotification } from "@/types";
 
-export type NotificationModule = "Complaints" | "CRM" | "Tickets" | "Quotes" | "Procurement" | "Other";
+export type NotificationModule = "Complaints" | "Tasks" | "CRM" | "Tickets" | "Quotes" | "Procurement" | "Other";
 
 /**
  * Which module a notification belongs to. Notifications don't store a type, so it's read from where they link
@@ -8,6 +8,7 @@ export type NotificationModule = "Complaints" | "CRM" | "Tickets" | "Quotes" | "
  */
 export function notificationModule(n: Pick<AppNotification, "href" | "text">): NotificationModule {
   if (n.href.startsWith("/complaints")) return "Complaints";
+  if (n.href.startsWith("/tasks")) return "Tasks";
   if (n.href.startsWith("/crm")) return "CRM";
   if (n.href.startsWith("/tickets")) return "Tickets";
   if (n.href.startsWith("/quote")) return "Quotes";

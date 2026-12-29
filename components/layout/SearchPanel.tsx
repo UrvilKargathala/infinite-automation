@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Search as SearchIcon, Briefcase, FileText, Package, UserCog, Users, MessageSquareWarning, Boxes, Truck,
+  Search as SearchIcon, Briefcase, FileText, Package, UserCog, Users, MessageSquareWarning, ListTodo, Boxes, Truck,
   type LucideIcon,
 } from "lucide-react";
 import { useProjectStore } from "@/lib/store/useProjectStore";
@@ -13,6 +13,7 @@ import { useUserStore } from "@/lib/store/useUserStore";
 import { useCustomerStore } from "@/lib/store/useCustomerStore";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useComplaints } from "@/lib/hooks/useComplaints";
+import { useTasks } from "@/lib/hooks/useTasks";
 import { useKits } from "@/lib/hooks/useKits";
 import { usePurchaseOrders } from "@/lib/hooks/usePurchaseOrders";
 import { OPEN_RECORD_EVENT } from "@/lib/hooks/useOpenParam";
@@ -47,6 +48,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
   const users = useUserStore((s) => s.users);
   const customers = useCustomerStore((s) => s.customers);
   const { complaints } = useComplaints();
+  const { tasks } = useTasks();
   const { kits } = useKits();
   const { data: pos = [] } = usePurchaseOrders();
 
@@ -77,6 +79,8 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
         hits: top(projects, (p) => has(p.customerName, p.siteAddress), (p) => ({ id: p.id, title: p.customerName, sub: `${p.stage} · ${p.siteAddress}` })) },
       { key: "complaints", label: "Complaints", icon: MessageSquareWarning, path: "/complaints", viaUrl: true,
         hits: top(complaints, (c) => has(c.number, c.customerName, c.phone, c.remarks), (c) => ({ id: c.id, title: `${c.number} · ${c.customerName}`, sub: `${c.status}${c.engineerName ? ` · ${c.engineerName}` : ""}` })) },
+      { key: "tasks", label: "Tasks", icon: ListTodo, path: "/tasks", viaUrl: true,
+        hits: top(tasks, (t) => has(t.number, t.title, t.details, t.projectName), (t) => ({ id: t.id, title: `${t.number} · ${t.title}`, sub: `${t.status}${t.assignedToName ? ` · ${t.assignedToName}` : ""}` })) },
       { key: "customers", label: "Customers", icon: Users, path: "/customers",
         hits: top(customers, (c) => has(c.name, c.customerCode, c.email, c.phone), (c) => ({ id: c.id, title: c.name, sub: [c.customerCode, c.email].filter(Boolean).join(" · ") })) },
       { key: "quotes", label: "Quotes", icon: FileText, path: "/quote",
@@ -94,7 +98,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
     }
     return all.filter((s) => s.hits.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, projects, complaints, customers, quotes, products, kits, pos, users, role]);
+  }, [q, projects, complaints, tasks, customers, quotes, products, kits, pos, users, role]);
 
   const total = sections.reduce((n, s) => n + s.hits.length, 0);
 

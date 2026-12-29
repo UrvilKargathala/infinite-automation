@@ -36,6 +36,7 @@ const ENTITY_LINKS: Record<string, string> = {
   user: "/users",
   project: "/crm",
   complaint: "/complaints",
+  task: "/tasks",
   customer: "/customers",
   kit: "/master/kits",
   architect: "/customers/architects",

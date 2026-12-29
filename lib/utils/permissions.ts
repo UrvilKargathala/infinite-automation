@@ -14,7 +14,8 @@ export type Action =
   | "viewAuditLog"
   | "exportAuditLog"
   | "editStock"
-  | "manageComplaints";
+  | "manageComplaints"
+  | "manageAllTasks";
 
 export function can(role: Role, action: Action): boolean {
   switch (action) {
@@ -43,6 +44,9 @@ export function can(role: Role, action: Action): boolean {
       return true;
     case "manageComplaints":
       // Raise, edit, reassign, reopen and delete complaints. Engineers (any role) can still complete their own.
+      return role === "Super Admin" || role === "Admin";
+    case "manageAllTasks":
+      // See every task, and step in when its giver can't. Who may do what on one task: lib/utils/tasks.ts.
       return role === "Super Admin" || role === "Admin";
     default:
       return false;
