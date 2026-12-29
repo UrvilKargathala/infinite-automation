@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { PasswordFields } from "@/components/users/PasswordFields";
-import { DEFAULT_CURRENCY } from "@/lib/utils/currency";
 import { isStrongPassword } from "@/lib/utils/passwordRules";
 import type { Role, User, UserInput } from "@/types";
 
@@ -16,7 +15,8 @@ interface Props {
   onClose: () => void;
   user: User | null;
   assignableRoles: Role[];
-  onSave: (data: UserInput) => void;
+  /** Resolve when saved; reject to keep the form open (the store shows the reason). */
+  onSave: (data: UserInput) => Promise<void>;
 }
 
 export function UserModal({ open, onClose, user, assignableRoles, onSave }: Props) {
@@ -28,6 +28,7 @@ export function UserModal({ open, onClose, user, assignableRoles, onSave }: Prop
   const [confirm, setConfirm] = useState("");
   // Editing: the password section stays closed unless the admin chooses to set a new one.
   const [changePassword, setChangePassword] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -46,24 +47,32 @@ export function UserModal({ open, onClose, user, assignableRoles, onSave }: Prop
       setConfirm("");
       setChangePassword(false);
     }
-  }, [open, user, assignableRoles]);
+    // The page passes a new assignableRoles list on every render; reacting to it would wipe what was typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, user]);
 
   const wantsPassword = !user || changePassword;
   const passwordOk = !wantsPassword || (isStrongPassword(password) && password === confirm);
   const canSave = Boolean(fullName.trim() && email.trim() && passwordOk);
 
-  function handleSave() {
-    onSave({
+  async function handleSave() {
+    if (saving) return;
+    const data: UserInput = {
       fullName: fullName.trim(),
       email: email.trim(),
       role,
       status,
-      ticketAlerts: true,
-      quoteAlerts: false,
-      currency: user?.currency ?? DEFAULT_CURRENCY,
       ...(wantsPassword ? { password } : {}),
-    });
-    onClose();
+    };
+    setSaving(true);
+    try {
+      await onSave(data);
+      onClose();
+    } catch {
+      // The store showed the reason; the form stays open so nothing typed is lost.
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -76,8 +85,8 @@ export function UserModal({ open, onClose, user, assignableRoles, onSave }: Prop
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={!canSave}>
-            {user ? "Save" : "Add user"}
+          <Button onClick={handleSave} disabled={!canSave || saving}>
+            {saving ? "Saving…" : user ? "Save" : "Add user"}
           </Button>
         </>
       }
@@ -106,13 +115,16 @@ export function UserModal({ open, onClose, user, assignableRoles, onSave }: Prop
           {wantsPassword ? (
             <PasswordFields password={password} confirm={confirm} onChange={(pw, c) => { setPassword(pw); setConfirm(c); }} />
           ) : (
-            <button
-              type="button"
-              onClick={() => setChangePassword(true)}
-              className="inline-flex items-center gap-2 text-sm text-brand-blue hover:underline"
-            >
-              <KeyRound size={15} /> Set a new password
-            </button>
+            <>
+              {user?.hasPassword === false && <p className="text-sm text-danger mb-2">No password set yet, so this user can&apos;t sign in.</p>}
+              <button
+                type="button"
+                onClick={() => setChangePassword(true)}
+                className="inline-flex items-center gap-2 text-sm text-brand-blue hover:underline"
+              >
+                <KeyRound size={15} /> Set a new password
+              </button>
+            </>
           )}
         </div>
       </div>

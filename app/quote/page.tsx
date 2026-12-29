@@ -21,6 +21,10 @@ import { Price } from "@/components/ui/Price";
 import { calcQuoteTotal } from "@/lib/utils/quote";
 import { printQuote } from "@/lib/utils/quotePdf";
 import { exportQuotes, parseQuotes } from "@/lib/utils/quoteExcel";
+import { showImportProblems } from "@/components/ui/ImportProblems";
+import { errorMessage } from "@/lib/apiSend";
+import { refreshDeals } from "@/lib/refreshDeals";
+import { plural } from "@/lib/utils/plural";
 import { useCurrency } from "@/lib/hooks/useCurrency";
 import { useKits } from "@/lib/hooks/useKits";
 import type { Quote, QuoteStatus } from "@/types";
@@ -36,7 +40,7 @@ const statusConfig: Record<QuoteStatus, { color: string; icon: typeof FileText }
 };
 
 export default function QuotePage() {
-  const { quotes, remove, add, loaded } = useQuoteStore();
+  const { quotes, remove, importAll, loaded } = useQuoteStore();
   const currency = useCurrency();
   const fileRef = useRef<HTMLInputElement>(null);
   const role = useAuthStore((s) => s.user?.role ?? "Purchase");
@@ -93,7 +97,14 @@ export default function QuotePage() {
   ];
 
   // ?open=<id> (search, links) shows that quote.
-  useOpenParam(!loading, (id) => { const q = quotes.find((x) => x.id === id); if (q) openView(q); });
+  useOpenParam(!loading, async (id) => {
+    const find = () => useQuoteStore.getState().quotes.find((x) => x.id === id);
+    // A quote made since this list loaded isn't in it yet, which is usually the case for a notification.
+    if (!find()) await refreshDeals();
+    const q = find();
+    if (q) openView(q);
+    else toast.error("This quote couldn't be opened. It may have been deleted.");
+  });
 
   function openEdit(q: Quote) {
     setEditQuote(q);
@@ -128,13 +139,14 @@ export default function QuotePage() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const parsed = parseQuotes(await file.arrayBuffer(), products, customers, currency, kits);
-    if (parsed.length === 0) return toast.error("No valid quotes found (check Client and SKU/Product Name columns)");
     try {
-      for (const q of parsed) await add(q, true);
-      toast.success(`${parsed.length} quotes imported`);
-    } catch {
-      toast.error("Import failed part-way. Check the list and retry.");
+      const { quotes: parsed, problems } = parseQuotes(await file.arrayBuffer(), products, customers, currency, kits);
+      if (problems.length > 0) return void showImportProblems(problems);
+      if (parsed.length === 0) return toast.error("No quotes found (the sheet needs Client and SKU or Product Name columns)");
+      await importAll(parsed);
+      toast.success(`${plural(parsed.length, "quote")} imported`);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 

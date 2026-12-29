@@ -1,12 +1,7 @@
 import { create } from "zustand";
 import { toast } from "sonner";
+import { sendOrToast } from "@/lib/sendOrToast";
 import type { Product } from "@/types";
-
-/** Fallback toast when the server sent no message: only a 403 is about permission. */
-function failureMessage(status: number): string {
-  return status === 403 ? "You don't have permission to do that" : "Something went wrong. Please try again.";
-}
-
 
 function normalizeCategory(raw: string): string {
   let v = raw.trim();
@@ -52,46 +47,29 @@ export const useProductStore = create<ProductStore>((set, get) => ({
     }
   },
   add: async (p) => {
-    const res = await fetch("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      toast.error(body.error ?? failureMessage(res.status));
-      throw new Error(body.error ?? "Failed to add product");
-    }
-    const created = await res.json();
+    const created = await sendOrToast<Product>("POST", "/api/products", p);
     set((s) => ({ products: [...s.products, created] }));
   },
   update: async (id, patch) => {
-    const res = await fetch(`/api/products/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      toast.error(body.error ?? failureMessage(res.status));
-      throw new Error(body.error ?? "Failed to update product");
-    }
-    const updated = await res.json();
+    const updated = await sendOrToast<Product>("PATCH", `/api/products/${id}`, patch);
     set((s) => ({ products: s.products.map((p) => (p.id === id ? updated : p)) }));
   },
   remove: async (id) => {
-    const prev = get().products;
+    const removed = get().products.find((p) => p.id === id);
     set((s) => ({ products: s.products.filter((p) => p.id !== id) }));
-    const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
-    if (!res.ok) {
-      set({ products: prev });
-      const body = await res.json().catch(() => ({}));
-      toast.error(body.error ?? failureMessage(res.status));
-      throw new Error(body.error ?? "Failed to delete product");
+    try {
+      await sendOrToast("DELETE", `/api/products/${id}`);
+    } catch (err) {
+      if (removed) set((s) => ({ products: [...s.products, removed].sort((a, b) => a.id - b.id) }));
+      throw err;
     }
   },
   bulkAdd: async (items, filename) => {
     const normalized = items.map((p) => ({ ...p, category: normalizeCategory(p.category) }));
-    const bulkRes = await fetch("/api/products/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: normalized, filename }) });
-    if (!bulkRes.ok) {
-      const body = await bulkRes.json().catch(() => ({}));
-      toast.error(body.error ?? failureMessage(bulkRes.status));
-      throw new Error(body.error ?? "Failed to import products");
-    }
-    const res = await fetch("/api/products");
-    set({ products: await res.json() });
+    await sendOrToast("POST", "/api/products/bulk", { items: normalized, filename });
+    const products = await fetch("/api/products").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (products) set({ products });
+    else toast.warning("The products were imported, but the list couldn't refresh. Reload the page to see them.");
   },
   setAll: (items) => set({ products: items, loaded: true }),
   brands: () => [...new Set(get().products.map((p) => p.brand))].sort(),

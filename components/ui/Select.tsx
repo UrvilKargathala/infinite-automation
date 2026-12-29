@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
+import { FormTouchedContext } from "./formTouched";
 import { collectOptions } from "./selectOptions";
 import { useAnchoredPopover } from "./useAnchoredPopover";
 
@@ -36,6 +37,7 @@ export function Select({ value, onChange, label, disabled, title, className, chi
   const listRef = useRef<HTMLDivElement>(null);
   const typeahead = useRef({ text: "", at: 0 });
   const id = useId();
+  const markTouched = useContext(FormTouchedContext);
   const close = useCallback(() => setOpen(false), []);
   const pos = useAnchoredPopover(open, close, triggerRef, listRef);
 
@@ -54,7 +56,7 @@ export function Select({ value, onChange, label, disabled, title, className, chi
     if (!opt || opt.disabled) return;
     setOpen(false);
     triggerRef.current?.focus();
-    if (opt.value !== current) onChange?.({ target: { value: opt.value } });
+    if (opt.value !== current) { markTouched(); onChange?.({ target: { value: opt.value } }); }
   }
 
   function step(from: number, dir: 1 | -1) {

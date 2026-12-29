@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { TopNav } from "./TopNav";
 import { Sidebar } from "./Sidebar";
+import { watchSignIn } from "@/lib/signOut";
 import { useSidebarStore } from "@/lib/store/useSidebarStore";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useProductStore } from "@/lib/store/useProductStore";
@@ -11,6 +12,9 @@ import { useProjectStore } from "@/lib/store/useProjectStore";
 import { useQuoteStore } from "@/lib/store/useQuoteStore";
 import { useUserStore } from "@/lib/store/useUserStore";
 import { useCustomerStore } from "@/lib/store/useCustomerStore";
+
+// Before any request is made.
+watchSignIn();
 
 export function LayoutShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

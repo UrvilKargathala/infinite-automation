@@ -182,6 +182,20 @@ export async function returnDealStock(db: PoolClient, projectId: number, reason:
   return units;
 }
 
+/**
+ * A quote can be linked to one live CRM record, and only to one for its own customer: acceptance takes stock through
+ * that link. Lock the quote first. `customerId` undefined skips the customer check (the link itself isn't changing).
+ */
+export async function checkQuoteLink(db: PoolClient, projectId: number, quoteId: number, customerId?: number | null): Promise<void> {
+  const [quote] = (await db.query(`SELECT number, client, customer_id FROM quotes WHERE id = $1`, [quoteId])).rows;
+  if (!quote) throw new HttpError(409, "That quote no longer exists. Choose another one.");
+  if (customerId !== undefined && quote.customer_id !== customerId) {
+    throw new HttpError(409, `Quote ${quote.number} is for ${quote.client}, not for this record's customer`);
+  }
+  const [other] = (await db.query(`SELECT customer_name FROM projects WHERE quote_id = $1 AND id <> $2 AND stage <> 'Cancelled' LIMIT 1`, [quoteId, projectId])).rows;
+  if (other) throw new HttpError(409, `Quote ${quote.number} is already linked to another CRM record, "${other.customer_name}"`);
+}
+
 /** Loads a project in a transaction, in the shape the API returns. */
 export async function loadProject(db: PoolClient, id: number): Promise<Project> {
   const [row] = await viaTx(db)(`SELECT ${PROJECT_COLUMNS} FROM projects WHERE id = $1`, [id]);

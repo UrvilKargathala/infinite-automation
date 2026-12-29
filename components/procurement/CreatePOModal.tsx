@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { apiSend, errorMessage } from "@/lib/apiSend";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
@@ -41,24 +42,21 @@ export function CreatePOModal({ brand, lines, onClose, onCreated }: {
 
   async function handleSave() {
     setSaving(true);
-    const res = await fetch("/api/procurement/pos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    let body: VendorPO;
+    try {
+      body = await apiSend("POST", "/api/procurement/pos", {
         brand, vendorName, currency, notes,
         items: parsed.map((l) => ({ productId: l.product.id, qty: l.qty, unitCost: l.unitCost })),
-      }),
-    });
-    const body = await res.json();
-    if (!res.ok) {
+      }, "Couldn't create the PO");
+    } catch (err) {
       setSaving(false);
-      toast.error(body.error ?? "Couldn't create the PO");
+      toast.error(errorMessage(err));
       return;
     }
     await queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY });
     setSaving(false);
     toast.success(`Draft ${body.number} created`);
-    onCreated(body as VendorPO);
+    onCreated(body);
   }
 
   return (

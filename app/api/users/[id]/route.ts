@@ -6,7 +6,9 @@ import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction, diffFields } from "@/lib/api/audit";
 import { DEFAULT_CURRENCY, isCurrencyCode } from "@/lib/utils/currency";
-import type { User, UserInput } from "@/types";
+import { PASSWORD_SET } from "@/lib/loginLimit";
+import { DELETED_EMAIL_DOMAIN, isDeletedUser } from "@/lib/usersDb";
+import type { User } from "@/types";
 
 function toUser(row: Record<string, unknown>): User {
   return {
@@ -27,12 +29,12 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   const id = Number(params.id);
-  const { password: newPassword, ...body } = (await req.json()) as Partial<UserInput>;
+  const { password: newPassword, ...body } = (await req.json()) as Partial<Omit<User, "id" | "hasPassword">> & { password?: string };
   if (newPassword !== undefined && !isStrongPassword(newPassword)) {
     return NextResponse.json({ error: "Set a password that meets every rule" }, { status: 400 });
   }
   const existing = await sql`SELECT * FROM users WHERE id = ${id}`;
-  if (existing.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (existing.length === 0 || isDeletedUser(existing[0].email)) return NextResponse.json({ error: "This user no longer exists" }, { status: 404 });
   const current = toUser(existing[0]);
   const isSelf = id === me.id;
 
@@ -45,8 +47,10 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     body.role = current.role;
     body.status = current.status;
   } else {
-    // Currency is a personal preference — only its owner changes it
+    // Currency and alerts are personal settings — only their owner changes them
     body.currency = current.currency;
+    body.ticketAlerts = current.ticketAlerts;
+    body.quoteAlerts = current.quoteAlerts;
     if (!can(me.role, "editUser")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     // Admin may only edit/deactivate Purchase users, and can't grant Admin/Super Admin
     if (me.role === "Admin") {
@@ -80,6 +84,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
       entityId: updated.id,
       entityName: updated.fullName,
       summary: isSelf ? `${updated.fullName} changed their password` : `Set a new password for ${updated.fullName}`,
+      metadata: PASSWORD_SET,
       actor: me,
     });
   }
@@ -134,9 +139,13 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     });
   }
 
-  return NextResponse.json(updated);
+  return NextResponse.json(can(me.role, "viewUsers") ? { ...updated, hasPassword: Boolean(newPassword || existing[0].password_hash) } : updated);
 }
 
+/**
+ * Removes a user's access for good but keeps what they wrote (see lib/usersDb.ts): their chat messages stay under
+ * their name. Complaints still waiting on them become unassigned, so someone else can pick them up.
+ */
 export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const me = await getCurrentAppUser();
@@ -144,6 +153,27 @@ export async function DELETE(_req: Request, props: { params: Promise<{ id: strin
   if (!can(me.role, "deleteUser")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const id = Number(params.id);
-  await sql`DELETE FROM users WHERE id = ${id}`;
+  if (id === me.id) return NextResponse.json({ error: "You can't delete your own account. Ask another Super Admin to do it." }, { status: 409 });
+  const existing = await sql`SELECT * FROM users WHERE id = ${id}`;
+  if (existing.length === 0 || isDeletedUser(existing[0].email)) return NextResponse.json({ error: "This user no longer exists" }, { status: 404 });
+  const deleted = toUser(existing[0]);
+
+  await sql`
+    WITH unread AS (DELETE FROM notifications WHERE user_id = ${id}),
+         waiting AS (UPDATE complaints SET engineer_id = NULL WHERE engineer_id = ${id} AND status = 'Pending')
+    UPDATE users SET status = 'Inactive', email = ${`deleted-user-${id}${DELETED_EMAIL_DOMAIN}`}, password_hash = NULL,
+      ticket_alerts = false, quote_alerts = false
+    WHERE id = ${id}
+  `;
+  await logAction({
+    module: "User Management",
+    action: "delete",
+    entityType: "user",
+    entityId: deleted.id,
+    entityName: deleted.fullName,
+    summary: `Deleted user ${deleted.fullName} (${deleted.email})`,
+    changes: { before: { fullName: deleted.fullName, email: deleted.email, role: deleted.role, status: deleted.status } },
+    actor: me,
+  });
   return NextResponse.json({ ok: true });
 }

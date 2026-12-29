@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Select } from "@/components/ui/Select";
 import { ArchitectField, BirthdayField, StateCityFields } from "./CustomerFields";
+import { changedFields } from "@/lib/utils/changes";
 import { contactErrors, customerCodeBase, customerFullName, formatSrNo, joinBirthday, splitBirthday } from "@/lib/utils/customer";
 import type { Customer, CustomerInput, CustomerSegment } from "@/types";
 
@@ -22,35 +23,39 @@ function fieldsOf(c: Customer): Fields {
 
 /**
  * State for the customer form (Add/Edit Customer modal and the CRM panel's edit view).
- * Resets from `customer` whenever `active` turns on.
+ * Fills from `customer` when `active` turns on (or another customer is picked), not when the saved copy refreshes,
+ * so typed work is never replaced. `opened` is the customer it started from, for saving only what changed.
  */
 export function useCustomerForm(customer: Customer | null, active: boolean) {
   const [f, setF] = useState<Fields>(EMPTY);
   const [bday, setBday] = useState({ day: "", month: "", year: "" });
+  const [opened, setOpened] = useState<Customer | null>(customer);
 
   useEffect(() => {
     if (!active) return;
+    setOpened(customer);
     setF(customer ? fieldsOf(customer) : EMPTY);
     setBday(customer ? splitBirthday(customer.birthday) : { day: "", month: "", year: "" });
-  }, [active, customer]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, customer?.id]);
 
   const set = <K extends keyof Fields>(k: K, v: Fields[K]) => setF((prev) => ({ ...prev, [k]: v }));
 
   /** Trimmed payload for the customers API. `name` is recomputed server-side; contactName is carried over untouched. */
   function toInput(): CustomerInput {
     const t = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, typeof v === "string" ? v.trim() : v])) as Fields;
-    return { ...t, gstNo: t.gstNo.toUpperCase(), name: customerFullName(t.firstName, t.surname), contactName: customer?.contactName ?? "", birthday: joinBirthday(bday.day, bday.month, bday.year) };
+    return { ...t, gstNo: t.gstNo.toUpperCase(), name: customerFullName(t.firstName, t.surname), contactName: opened?.contactName ?? "", birthday: joinBirthday(bday.day, bday.month, bday.year) };
   }
 
-  /** True when the form differs from the saved customer (so the CRM panel only PATCHes real changes). */
+  /** True when the form differs from the customer it was opened with. */
   function isDirty(): boolean {
-    if (!customer) return true;
-    const a = toInput();
-    return (Object.keys(EMPTY) as (keyof Fields)[]).some((k) => (a[k] ?? "") !== (customer[k] ?? "")) || a.birthday !== customer.birthday;
+    if (!opened) return true;
+    const { name: _name, ...changes } = changedFields<Customer>(opened, toInput());
+    return Object.keys(changes).length > 0;
   }
 
-  const errors = contactErrors(f, customer);
-  return { f, set, bday, setBday, errors, valid: !!f.firstName.trim() && !errors.phone && !errors.email, toInput, isDirty };
+  const errors = contactErrors(f, opened);
+  return { f, set, bday, setBday, errors, valid: !!f.firstName.trim() && !errors.phone && !errors.email, toInput, isDirty, opened };
 }
 
 export type CustomerFormState = ReturnType<typeof useCustomerForm>;

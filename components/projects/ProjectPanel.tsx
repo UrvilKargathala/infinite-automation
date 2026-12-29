@@ -2,7 +2,8 @@
 
 import { displayDate } from "@/components/ui/calendar";
 import { pillStyle } from "@/lib/utils/color";
-import { confirmDialog } from "@/components/ui/ConfirmDialog";
+import { confirmDialog, confirmDiscard } from "@/components/ui/ConfirmDialog";
+import { changedFields } from "@/lib/utils/changes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ import { useDictation } from "@/lib/hooks/useDictation";
 import { useChatAttachments } from "@/lib/hooks/useChatAttachments";
 import { AttachmentList } from "@/components/chat/AttachmentList";
 import { PendingAttachments } from "@/components/chat/PendingAttachments";
+import { withDeleted } from "@/lib/utils/chat";
 import { ChatBackdrop } from "@/components/chat/ChatBackdrop";
 import { UNREAD_QUERY_KEY } from "@/lib/hooks/useProjectUnread";
 import { CustomerFormFields, useCustomerForm } from "@/components/customers/CustomerForm";
@@ -82,9 +84,13 @@ interface Props {
   onClose: () => void;
   project: Project | null;
   projects: Project[];
-  onSave: (id: number, data: Partial<Omit<Project, "id">>) => void | Promise<void>;
+  /** `opened` = the record the edit started from. Rejects when a details save fails, so the form stays open. */
+  onSave: (id: number, data: Partial<Omit<Project, "id">>, opened: Project) => void | Promise<void>;
   onDelete: (id: number) => void;
 }
+
+type EditForm = Pick<Project, "siteAddress" | "assigned" | "architect" | "quoteId" | "notes">;
+const editFormOf = ({ siteAddress, assigned, architect, quoteId, notes }: Project): EditForm => ({ siteAddress, assigned, architect, quoteId, notes });
 
 export function ProjectPanel({ open, onClose, project, projects, onSave, onDelete }: Props) {
   const quotes = useQuoteStore((s) => s.quotes);
@@ -98,7 +104,11 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
   const menuRef = useRef<HTMLDivElement>(null);
 
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<{ siteAddress: string; assigned: string; architect: string; quoteId: number | null; notes: string } | null>(null);
+  const [form, setForm] = useState<EditForm | null>(null);
+  // The record as it was when editing started: only what differs from it is saved.
+  const [opened, setOpened] = useState<Project | null>(null);
+  // Closes the panel, asking first when there are unsaved edits (set below, where those are known).
+  const requestClose = useRef<() => void>(() => {});
   const { names: assignees } = useAssignees(form?.assigned ?? project?.assigned);
   // Chat is the main view (CRM conversation); Details is one tap away via the info button.
   const [activeTab, setActiveTab] = useState<"details" | "chat">("chat");
@@ -122,13 +132,14 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
     fetchUsers();
   }, [fetchUsers]);
 
+  // The form follows the record until editing starts, then it's left alone.
   useEffect(() => {
-    if (project) {
-      setForm({
-        siteAddress: project.siteAddress, assigned: project.assigned,
-        architect: project.architect, quoteId: project.quoteId, notes: project.notes,
-      });
-    }
+    if (!project || (editing && opened?.id === project.id)) return;
+    setForm(editFormOf(project));
+    setOpened(project);
+  }, [project, editing, opened?.id]);
+
+  useEffect(() => {
     setEditing(false);
     setActiveTab("chat");
     setStarredOnly(false);
@@ -169,7 +180,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
       const temp: ProjectMessage = {
         id: p.tempId, projectId: project!.id, userId: myId ?? 0, fullName: myName, text: p.text,
         attachments: p.attachments, createdAt: new Date().toISOString(), replyToId: p.replyTo?.id ?? null,
-        replyToText: p.replyTo?.text ?? null, replyToFullName: p.replyTo?.fullName ?? null,
+        replyToText: p.replyTo?.text ?? null, replyToDeleted: false, replyToFullName: p.replyTo?.fullName ?? null,
         isForwarded: false, deleted: false, edited: false, starred: false,
       };
       sendingRef.current.set(p.tempId, temp);
@@ -201,8 +212,9 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
     },
     onSuccess: (_void, messageId) => {
       queryClient.setQueryData<ProjectMessage[]>(["project-messages", project?.id], (prev = []) =>
-        prev.map((m) => (m.id === messageId ? { ...m, deleted: true, text: "", attachments: [] } : m))
+        withDeleted(prev, messageId)
       );
+      setReplyingTo((cur) => (cur?.id === messageId ? null : cur));
     },
     onError: () => toast.error("You can only delete your own messages"),
   });
@@ -253,7 +265,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
       if (e.key === "Escape") {
         if (preview) setPreview(null);
         else if (searchOpen) { setSearchOpen(false); setSearchQuery(""); }
-        else onClose();
+        else requestClose.current();
       } else if (preview && e.key === "ArrowLeft") {
         setPreview((p) => (p ? { ...p, index: (p.index - 1 + p.images.length) % p.images.length } : p));
       } else if (preview && e.key === "ArrowRight") {
@@ -262,7 +274,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
     }
     if (open) document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
-  }, [open, onClose, preview, searchOpen]);
+  }, [open, preview, searchOpen]);
 
   useEffect(() => {
     if (menuOpenId === null) return;
@@ -306,6 +318,10 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
   // The edit view edits the linked customer too, so details can be fixed without leaving the CRM.
   const customerForm = useCustomerForm(customer ?? null, editing);
   const [savingEdit, setSavingEdit] = useState(false);
+  const dirty = editing && ((!!opened && !!form && Object.keys(changedFields<Project>(opened, form)).length > 0) || (!!customer && customerForm.isDirty()));
+  /** Escape, a click outside, the X and the pencil ask first when there are unsaved edits. */
+  const leaveEdit = async (leave: () => void) => { if (!dirty || (await confirmDiscard())) leave(); };
+  useEffect(() => { requestClose.current = () => { void leaveEdit(onClose); }; });
   const dictation = useDictation((spoken) => setText((t) => (t.trim() ? `${t.trimEnd()} ${spoken}` : spoken)));
 
   const grouped = useMemo(() => {
@@ -367,7 +383,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
   async function handleStageChange(stage: ProjectStage) {
     if (!project || stage === project.stage) return;
     if (!(await confirmStageMove(stages, project, stage))) return;
-    await onSave(project.id, { stage });
+    await onSave(project.id, { stage }, project);
     queryClient.invalidateQueries({ queryKey: ["project-history", project.id] });
   }
 
@@ -376,24 +392,26 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
     if (await confirmDialog({ title: "Cancel this record?", message: project.confirmedAt && stagePhase(stages, project.stage) !== "done"
       ? "Its products go back into stock, its quote is marked Rejected, and it leaves the active CRM board."
       : "It will be removed from the active CRM board.", confirmLabel: "Cancel record", cancelLabel: "Keep it", tone: "danger" })) {
-      await onSave(project.id, { stage: CANCELLED });
+      await onSave(project.id, { stage: CANCELLED }, project);
       queryClient.invalidateQueries({ queryKey: ["project-history", project.id] });
     }
   }
 
   async function handleFieldSave() {
-    if (!project || !form) return;
+    if (!project || !form || !opened) return;
     if (customer && !customerForm.valid) return toast.error(customerForm.errors.phone ?? customerForm.errors.email ?? "Customer name is required");
     setSavingEdit(true);
     try {
       let customerName = project.customerName;
-      if (customer && customerForm.isDirty()) {
+      if (customer && customerForm.opened && customerForm.isDirty()) {
         const input = customerForm.toInput();
-        await updateCustomer(customer.id, input);
+        await updateCustomer(customer.id, input, customerForm.opened);
         customerName = input.name;
       }
       // Keep the card's name in step with the customer's.
-      await onSave(project.id, customerName !== project.customerName ? { ...form, customerName } : form);
+      const changes = changedFields<Project>(opened, customerName !== opened.customerName ? { ...form, customerName } : form);
+      if (Object.keys(changes).length > 0) await onSave(project.id, changes, opened);
+      else toast.success("Saved");
       setEditing(false);
     } catch {
       // the stores already showed an error toast
@@ -408,10 +426,13 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
     "w-full bg-white border border-border rounded-lg py-2 px-3 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-blue focus:outline-none transition-colors";
   const labelClass = "block text-xs text-text-muted mb-1";
   const linkedQuote = quotes.find((q) => q.id === form.quoteId);
+  // Only this customer's quotes, and not one another live record already has (the server refuses those too).
+  const takenQuotes = new Set(projects.filter((p) => p.id !== project.id && p.stage !== CANCELLED).map((p) => p.quoteId));
+  const linkableQuotes = quotes.filter((q) => q.id === project.quoteId || (q.customerId === project.customerId && !takenQuotes.has(q.id)));
   const isCancelled = project.stage === CANCELLED;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm" onClick={() => requestClose.current()}>
       <div className="bg-white w-full sm:w-[460px] h-full shadow-modal flex flex-col" onClick={(e) => e.stopPropagation()}>
         {/* Header — name, quick actions, stage pill */}
         <div className="px-5 pt-5 pb-4 border-b border-border shrink-0">
@@ -438,7 +459,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                 <Mail size={17} />
               </a>
               <button
-                onClick={() => setEditing((v) => !v)}
+                onClick={() => { if (editing) void leaveEdit(() => setEditing(false)); else setEditing(true); }}
                 aria-label="Edit details"
                 title="Edit details"
                 className={`w-9 h-9 rounded-full flex items-center justify-center text-text-secondary hover:bg-[#F3F5F7] hover:text-text-primary transition-colors ${editing ? "!bg-brand-tint !text-brand-blue" : ""}`}
@@ -453,7 +474,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
               >
                 <Trash2 size={16} />
               </button>
-              <button onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full flex items-center justify-center text-text-secondary hover:bg-[#F3F5F7] hover:text-text-primary transition-colors">
+              <button onClick={() => requestClose.current()} aria-label="Close" className="w-9 h-9 rounded-full flex items-center justify-center text-text-secondary hover:bg-[#F3F5F7] hover:text-text-primary transition-colors">
                 <X size={18} />
               </button>
             </div>
@@ -513,7 +534,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                 title={project.confirmedAt ? "Locked — this quote's products were taken from stock" : undefined}
               >
                 <option value="">No quote linked</option>
-                {quotes.map((q) => <option key={q.id} value={q.id}>{q.number} — {q.client}</option>)}
+                {linkableQuotes.map((q) => <option key={q.id} value={q.id}>{q.number} — {q.client}</option>)}
               </Select>
             </div>
             <div>
@@ -732,7 +753,7 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                                 {m.replyToId && (
                                   <div className="mt-1 mb-1 border-l-2 border-brand-blue bg-surface-alt rounded px-2 py-1 max-w-full">
                                     <div className="text-[10px] text-brand-blue">{m.replyToFullName ?? "Unknown"}</div>
-                                    <div className="text-xs text-text-muted truncate">{m.replyToText || "Attachment"}</div>
+                                    <div className="text-xs text-text-muted truncate">{m.replyToDeleted ? <span className="italic">This message was deleted</span> : m.replyToText || "Attachment"}</div>
                                   </div>
                                 )}
                                 {editingMsgId === m.id ? (

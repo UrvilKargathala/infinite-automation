@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { AlertTriangle, Clock, XCircle } from "lucide-react";
 import { Num } from "@/components/ui/Num";
+import { errorMessage } from "@/lib/apiSend";
 import { useQuoteStore } from "@/lib/store/useQuoteStore";
 import { daysUntil } from "@/lib/utils/dashboardMetrics";
 import type { Quote } from "@/types";
@@ -24,8 +25,8 @@ export function QuoteExpiryAlerts({ quotes }: { quotes: Quote[] }) {
     try {
       await update(q.id, { status: "Rejected" });
       toast.success(`${q.number} marked Rejected`);
-    } catch {
-      toast.error("Couldn't update the quote");
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 

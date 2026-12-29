@@ -5,6 +5,7 @@ import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction } from "@/lib/api/audit";
 import { loadPurchaseOrders, viaSql, viaTx } from "@/lib/inventoryDb";
+import { yearIn } from "@/lib/utils/isoDate";
 import { CURRENCY_CODES, type CurrencyCode } from "@/lib/utils/currency";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
 
       // ponytail: table lock serialises PO numbering; fine at a few POs a day, use a sequence if that ever changes
       await db.query(`LOCK TABLE vendor_pos IN SHARE ROW EXCLUSIVE MODE`);
-      const year = new Date().getFullYear();
+      const year = yearIn(me.timeZone);
       const [{ next }] = (await db.query(
         `SELECT COALESCE(MAX(split_part(number, '-', 4)::int), 0) + 1 AS next FROM vendor_pos WHERE number LIKE $1`,
         [`IA-PO-${year}-%`],

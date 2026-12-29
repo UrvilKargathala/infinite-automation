@@ -9,6 +9,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { IconTile } from "@/components/ui/IconTile";
 import { RoleBadge } from "@/components/users/RoleBadge";
 import { CurrencySettings } from "@/components/settings/CurrencySettings";
+import { signOut } from "@/lib/signOut";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 
 function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
@@ -35,7 +36,7 @@ type Row = { key: "ticketAlerts" | "quoteAlerts" | null; icon: LucideIcon; label
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, reset, updateProfile } = useAuthStore();
+  const { user, updateProfile } = useAuthStore();
 
   async function handleToggle(key: "ticketAlerts" | "quoteAlerts", value: boolean, label: string) {
     try {
@@ -44,12 +45,6 @@ export default function SettingsPage() {
     } catch {
       // error toast already shown by the store
     }
-  }
-
-  async function handleSignOut() {
-    await fetch("/api/logout", { method: "POST" });
-    reset();
-    router.push("/login");
   }
 
   const rows: Row[] = [
@@ -111,7 +106,7 @@ export default function SettingsPage() {
             <Button variant="secondary" icon={UserRound} onClick={() => router.push("/profile")} className="w-full justify-center">
               Edit profile
             </Button>
-            <Button variant="danger" icon={LogOut} onClick={handleSignOut} className="w-full justify-center">
+            <Button variant="danger" icon={LogOut} onClick={signOut} className="w-full justify-center">
               Sign out
             </Button>
           </div>

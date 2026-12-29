@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { toast } from "sonner";
+import { sendOrToast } from "@/lib/sendOrToast";
 import type { User, UserInput } from "@/types";
 
 interface UserStore {
@@ -30,34 +31,21 @@ export const useUserStore = create<UserStore>((set, get) => ({
     }
   },
   add: async (u) => {
-    const res = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(u) });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      toast.error(body.error ?? "You don't have permission to do that");
-      throw new Error(body.error ?? "Failed to add user");
-    }
-    const created = await res.json();
+    const created = await sendOrToast<User>("POST", "/api/users", u);
     set((s) => ({ users: [...s.users, created] }));
   },
   update: async (id, patch) => {
-    const res = await fetch(`/api/users/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      toast.error(body.error ?? "You don't have permission to do that");
-      throw new Error(body.error ?? "Failed to update user");
-    }
-    const updated = await res.json();
+    const updated = await sendOrToast<User>("PATCH", `/api/users/${id}`, patch);
     set((s) => ({ users: s.users.map((u) => (u.id === id ? updated : u)) }));
   },
   remove: async (id) => {
-    const prev = get().users;
+    const removed = get().users.find((u) => u.id === id);
     set((s) => ({ users: s.users.filter((u) => u.id !== id) }));
-    const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
-    if (!res.ok) {
-      set({ users: prev });
-      const body = await res.json().catch(() => ({}));
-      toast.error(body.error ?? "You don't have permission to do that");
-      throw new Error(body.error ?? "Failed to delete user");
+    try {
+      await sendOrToast("DELETE", `/api/users/${id}`);
+    } catch (err) {
+      if (removed) set((s) => ({ users: [...s.users, removed].sort((a, b) => a.id - b.id) }));
+      throw err;
     }
   },
 }));

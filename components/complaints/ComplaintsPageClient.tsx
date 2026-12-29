@@ -181,7 +181,7 @@ export function ComplaintsPageClient() {
         </ScrollArea>
       </div>
 
-      <ComplaintPanel complaint={open} onClose={() => setOpenId(null)} onEdit={(c) => setModal({ open: true, complaint: c })} />
+      <ComplaintPanel complaint={open} onClose={() => { if (!modal.open) setOpenId(null); }} onEdit={(c) => setModal({ open: true, complaint: c })} />
       <ComplaintModal open={modal.open} complaint={modal.complaint} onClose={() => setModal({ open: false, complaint: null })} />
     </div>
   );

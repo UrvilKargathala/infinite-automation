@@ -1,14 +1,18 @@
 "use client";
 
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 
+function EndedNote() {
+  if (!useSearchParams().has("ended")) return null;
+  return <p role="status" className="rounded-lg bg-brand-blue/10 px-3 py-2 text-sm text-text-primary mb-6">You&apos;ve been signed out. Sign in again to carry on.</p>;
+}
+
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +22,7 @@ export default function LoginPage() {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
+    let signedIn = false;
     try {
       const res = await fetch("/api/login", {
         method: "POST",
@@ -29,12 +34,13 @@ export default function LoginPage() {
         setError(body.error ?? "Failed to sign in");
         return;
       }
-      router.push("/dashboard");
-      router.refresh();
+      // A full page load, so nothing the last person had open is still in memory.
+      signedIn = true;
+      window.location.replace("/dashboard");
     } catch {
       setError("Failed to sign in. Check your connection and try again.");
     } finally {
-      setSubmitting(false);
+      if (!signedIn) setSubmitting(false);
     }
   }
 
@@ -53,6 +59,8 @@ export default function LoginPage() {
 
           <h2 className="text-2xl font-medium text-text-primary mb-1">Welcome back</h2>
           <p className="text-sm text-text-secondary mb-8">Sign in to your account</p>
+
+          <Suspense><EndedNote /></Suspense>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input

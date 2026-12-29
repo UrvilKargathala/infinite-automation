@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Architect, ArchitectInput } from "@/types";
+import { apiSend } from "@/lib/apiSend";
 import { queryClient } from "@/lib/queryClient";
 
 export const ARCHITECTS_QUERY_KEY = ["architects"];
@@ -20,13 +21,6 @@ async function fetchArchitects(): Promise<Architect[]> {
   return res.json();
 }
 
-async function send(url: string, method: string, body?: unknown): Promise<Architect> {
-  const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? "Something went wrong");
-  return data as Architect;
-}
-
 /** The architect directory, plus add / update / remove that refresh it. */
 export function useArchitects() {
   const qc = useQueryClient();
@@ -36,8 +30,8 @@ export function useArchitects() {
     architects: q.data ?? [],
     isLoading: q.isLoading,
     isError: q.isError,
-    add: async (a: ArchitectInput) => { const r = await send("/api/architects", "POST", a); await refresh(); return r; },
-    update: async (id: number, a: ArchitectInput) => { const r = await send(`/api/architects/${id}`, "PATCH", a); await refresh(); return r; },
-    remove: async (id: number) => { await send(`/api/architects/${id}`, "DELETE"); await refresh(); },
+    add: async (a: ArchitectInput) => { const r = await apiSend<Architect>("POST", "/api/architects", a); await refresh(); return r; },
+    update: async (id: number, a: ArchitectInput) => { const r = await apiSend<Architect>("PATCH", `/api/architects/${id}`, a); await refresh(); return r; },
+    remove: async (id: number) => { await apiSend("DELETE", `/api/architects/${id}`); await refresh(); },
   };
 }

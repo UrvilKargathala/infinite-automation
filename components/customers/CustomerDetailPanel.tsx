@@ -23,18 +23,25 @@ interface LinkedData extends Customer {
 
 export function CustomerDetailPanel({ customerId, onClose }: { customerId: number | null; onClose: () => void }) {
   const [data, setData] = useState<LinkedData | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
-    if (customerId == null) {
-      setData(null);
-      return;
-    }
-    setLoading(true);
+    setData(null);
+    setProblem(null);
+    if (customerId == null) return;
+    let current = true; // a slow reply for the customer opened before must not show under this one
     fetch(`/api/customers/${customerId}`)
-      .then((r) => r.json())
-      .then(setData)
-      .finally(() => setLoading(false));
+      .then(async (r) => {
+        if (r.ok) return r.json();
+        throw new Error(r.status === 404 ? "This customer no longer exists. Someone may have deleted it." : "");
+      })
+      .then((d) => { if (current) setData(d); })
+      .catch((err: Error) => {
+        if (!current) return;
+        const known = err.message.startsWith("This customer");
+        setProblem(known ? err.message : "Couldn't load this customer. Check your connection and open it again.");
+      });
+    return () => { current = false; };
   }, [customerId]);
 
   useEffect(() => {
@@ -59,7 +66,9 @@ export function CustomerDetailPanel({ customerId, onClose }: { customerId: numbe
           </button>
         </div>
 
-        {loading || !data ? (
+        {problem ? (
+          <div role="alert" className="flex-1 flex items-center justify-center px-8 text-center text-sm text-text-secondary">{problem}</div>
+        ) : !data ? (
           <SkeletonList rows={6} className="flex-1 px-5 py-5" />
         ) : (
           <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
@@ -67,7 +76,7 @@ export function CustomerDetailPanel({ customerId, onClose }: { customerId: numbe
               <div className="text-lg text-text-primary">{data.name}</div>
               <span
                 className="inline-flex items-center px-2.5 py-1 rounded-full text-xs mt-2"
-                style={pillStyle(segmentColors[data.segment])}
+                style={pillStyle(segmentColors[data.segment] ?? "#64748B")}
               >
                 {data.segment}
               </span>

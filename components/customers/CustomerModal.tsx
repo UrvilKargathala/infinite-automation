@@ -11,7 +11,7 @@ interface Props {
   onClose: () => void;
   customer: Customer | null;
   /** Resolve when saved; reject to keep the modal open (the caller shows the error). */
-  onSave: (data: CustomerInput) => Promise<unknown>;
+  onSave: (data: CustomerInput, opened: Customer | null) => Promise<unknown>;
 }
 
 export function CustomerModal({ open, onClose, customer, onSave }: Props) {
@@ -24,7 +24,7 @@ export function CustomerModal({ open, onClose, customer, onSave }: Props) {
     if (!form.valid || saving) return;
     setSaving(true);
     try {
-      await onSave(form.toInput());
+      await onSave(form.toInput(), customer ? form.opened : null);
       onClose();
     } catch {
       // The store already toasted the error; keep the form so nothing typed is lost.

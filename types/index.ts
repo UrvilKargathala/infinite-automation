@@ -150,10 +150,15 @@ export interface User {
   quoteAlerts: boolean;
   /** Working currency from Settings — new quotes/POs, product prices and dashboard money use it. */
   currency: CurrencyCode;
+  /** Only in the lists admins get. False = they can't sign in until someone sets a password. */
+  hasPassword?: boolean;
 }
 
-/** What the Add/Edit user form sends: the user fields plus an optional new password (hashed by the API, never stored or returned as text). */
-export type UserInput = Omit<User, "id"> & { password?: string };
+/**
+ * What the Add/Edit user form sends: the fields it shows, plus an optional new password (hashed by the API, never stored
+ * or returned as text). Alerts and currency are each person's own Settings, so an admin's edit leaves them out.
+ */
+export type UserInput = Pick<User, "fullName" | "email" | "role" | "status"> & { password?: string };
 
 export interface AppNotification {
   id: number;
@@ -218,6 +223,8 @@ export interface TicketMessage {
   createdAt: string;
   replyToId: number | null;
   replyToText: string | null;
+  /** The message this one answers was deleted, so its text is never sent. */
+  replyToDeleted: boolean;
   replyToFullName: string | null;
   isForwarded: boolean;
   deleted: boolean;
@@ -269,6 +276,8 @@ export interface ProjectMessage {
   createdAt: string;
   replyToId: number | null;
   replyToText: string | null;
+  /** The message this one answers was deleted, so its text is never sent. */
+  replyToDeleted: boolean;
   replyToFullName: string | null;
   isForwarded: boolean;
   deleted: boolean;
