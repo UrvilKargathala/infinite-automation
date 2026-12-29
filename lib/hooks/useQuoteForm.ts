@@ -110,7 +110,9 @@ export function useQuoteForm({ open, quote, editing }: { open: boolean; quote: Q
   const stockTaken = useProjectStore((s) => !!saved && s.projects.some((p) => p.quoteId === saved.id && p.confirmedAt && p.stage !== "Cancelled"));
 
   const changes = saved ? changedFields(opened, draft) : draft;
-  const waitingFor = !draft.customerId || !draft.client.trim() ? "a client" : !hasItems(draft.sections) ? "a product" : null;
+  // A saved quote outlives its customer: once that customer is deleted only the name is left, and the quote must still save.
+  const noClient = !draft.client.trim() || (!saved && !draft.customerId);
+  const waitingFor = noClient ? "a client" : !hasItems(draft.sections) ? "a product" : null;
   const problem = waitingFor ? `This quote needs ${waitingFor}` : quoteProblem(changes);
   const conflict = state.kind === "error" && state.conflict;
   // Un-accepting unlocks the lines, but the server refuses line changes until the new status is saved too.
