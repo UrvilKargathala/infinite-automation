@@ -130,6 +130,8 @@ When adding a product to a quote, the picker cascades: user picks **Brand** firs
 ### Quote hierarchy
 - Every quote is broken into user-defined Sections (e.g., "Ground Floor", "First Floor", "Basement", "Outdoor Area").
 - Quantity is a whole number from 1, price 0 or more, discount 0–100 (`lineProblem()` / `quoteProblem()` in `lib/utils/quote.ts`, checked in the form, the API and the import).
+- **The quote form saves itself** 2 seconds after a change (`useQuoteForm()` in `lib/hooks/useQuoteForm.ts`; the line under the title is `QuoteSaveStatus`). A new quote is created as a Draft once it has a client and a product. **The status never autosaves**, because accepting or rejecting moves stock and notifies people: it is sent only by the form's button. Closing saves first and asks only about changes that can't be saved. A conflict with someone else's edit stops autosave.
+- Lines are added with `ProductPicker`: open in an empty section, behind "Add product" under the lines after that. Numbers in quote lines use `NumberBox` (`components/ui/NumberBox.tsx`): 0 shows as an empty box. A line's quantity left at 0 or empty stays that way in red and the quote isn't saved until it is 1 or more; never put an old number back silently. Quantity is editable for every product, controllers included.
 - A quote links to **one live CRM record, of the same customer** (`checkQuoteLink()` in `lib/dealStock.ts`).
 - A quote needs at least one product or kit to be saved (`hasItems()`, form and API). Its number is the year's highest + 1, never a count of quotes. The year in quote and PO numbers comes from the user's clock (`yearIn(me.timeZone)` in `lib/utils/isoDate.ts`), because the server runs on UTC.
 - Sections auto-number 1, 2, 3 in order.
@@ -192,13 +194,13 @@ Enforce this in the UI (hide/disable actions via `can(role, action)`) and again 
   layout.tsx
   globals.css
 /components
-  /ui                       (Button, IconButton, Input, Select, DatePicker, Modal, Card, Badge, Table, IconTile, ConfirmDialog, Avatar)
+  /ui                       (Button, IconButton, Input, NumberBox, Select, DatePicker, Modal, Card, Badge, Table, IconTile, ConfirmDialog, Avatar)
   /layout                   (Sidebar, NavLinks, TopNav, UserMenu)
   /dashboard                (KpiCard, RevenueChart, SegmentPie, StageBar, ActivityFeed)
   /tickets                  (KanbanBoard, KanbanColumn, TicketCard, TicketModal, TicketPanel, AssigneeStack)
   /projects                 (KanbanBoard, KanbanColumn, ProjectCard, ProjectModal, ProjectPanel, StageModal, CrmSummary — the CRM page; reuses AssigneeStack from /tickets)
   /tasks                    (TasksPageClient, TaskTable, TaskPanel, TaskActions, TaskModal)
-  /quote                    (QuoteTable, QuoteModal, SectionBlock, ProductPicker, KitPickerList, QuotePrintView)
+  /quote                    (QuoteModal, QuoteSaveStatus, ProductPicker, KitPickerList, StockWarnings)
   /master                   (ProductTable, ProductModal, BrandFilter, MasterTabs, KitsPageClient, KitModal, KitComponentsEditor)
   /users                    (UserTable, UserModal, RoleBadge)
   /settings                 (CurrencySettings)
@@ -236,7 +238,7 @@ DESIGN_SYSTEM.md
 ## Behavior rules
 
 - **Confirm before destructive actions.** Never use the browser's `window.confirm()` / `alert()` / `prompt()`. Use our own popup: `if (!(await confirmDialog({ title, message?, confirmLabel?, tone: "danger" }))) return;` from `components/ui/ConfirmDialog.tsx` (`<ConfirmHost />` is mounted once in the root layout). Deletes and cancellations use `tone: "danger"`; it closes on Escape, backdrop click and Cancel.
-- **Modals close on:** Escape key, backdrop click, explicit Cancel/Close button. Never auto-close except after a successful save. Once something was typed, Escape, the backdrop and the X ask "Discard changes?" first (`Modal` tracks inputs itself; pass `dirty` for changes made by buttons; panels use `confirmDiscard()`). Escape closes only the top popup.
+- **Modals close on:** Escape key, backdrop click, explicit Cancel/Close button. Never auto-close except after a successful save. Once something was typed, Escape, the backdrop and the X ask "Discard changes?" first (`Modal` tracks inputs itself; pass `dirty` for changes made by buttons, or `savesItself` for a form that autosaves; panels use `confirmDiscard()`). Escape closes only the top popup.
 - **Search inputs:** debounce 250ms if hitting an API; instant filter for local state.
 - **Tables / boards:** always show a friendly empty state instead of a blank body.
 - **Forms:** minimal validation — required fields only. Trim strings on save.

@@ -19,6 +19,7 @@ export function Modal({
   footer,
   maxWidth = "max-w-2xl",
   dirty = false,
+  savesItself = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -28,15 +29,17 @@ export function Modal({
   maxWidth?: string;
   /** For changes made with buttons (adding a line, dragging a section), which the Modal can't see by itself. */
   dirty?: boolean;
+  /** The form saves as the user types, so typing alone doesn't count as unsaved: `onClose` deals with what's left. */
+  savesItself?: boolean;
 }) {
   const touched = useRef(false);
   const markTouched = useCallback(() => { touched.current = true; }, []);
   useEffect(() => { touched.current = false; }, [open]);
 
   const requestClose = useCallback(async () => {
-    if ((dirty || touched.current) && !(await confirmDiscard())) return;
+    if ((dirty || (touched.current && !savesItself)) && !(await confirmDiscard())) return;
     onClose();
-  }, [dirty, onClose]);
+  }, [dirty, savesItself, onClose]);
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
@@ -66,7 +69,7 @@ export function Modal({
           <FormTouchedContext.Provider value={markTouched}>{children}</FormTouchedContext.Provider>
         </div>
         {footer && (
-          <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-border flex items-center justify-end gap-2">
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-border flex flex-wrap items-center justify-end gap-2">
             {footer}
           </div>
         )}
