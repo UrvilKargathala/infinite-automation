@@ -14,7 +14,7 @@ export function hasItems(sections: Section[] | undefined): boolean {
 }
 
 const QUOTE_STATUSES: string[] = ["Draft", "Sent", "Accepted", "Rejected"];
-const MAX_QTY = 1_000_000;
+export const MAX_QTY = 1_000_000;
 
 /** What's wrong with a line's numbers, or null. Used by the quote form, the API and the Excel import. */
 export function lineProblem(item: Pick<QuoteItem, "qty" | "price" | "discount">): string | null {

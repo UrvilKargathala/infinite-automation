@@ -1,15 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
+import { NumberBox } from "@/components/ui/NumberBox";
 import { Price } from "@/components/ui/Price";
 import { useKits } from "@/lib/hooks/useKits";
 import { useProductStore } from "@/lib/store/useProductStore";
 import { kitPricing } from "@/lib/utils/kits";
+import { MAX_QTY } from "@/lib/utils/quote";
 import type { CurrencyCode } from "@/lib/utils/currency";
 import type { Kit } from "@/types";
-
-const qtyInput =
-  "bg-white border border-border rounded py-1 px-2 text-sm focus:border-brand-blue focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
 
 /** The "Kits" choice in a quote section's picker: tick kits, set how many, priced in the quote's currency. */
 export function KitPickerList({ currency, selected, onChange }: { currency: CurrencyCode; selected: Map<number, number>; onChange: (next: Map<number, number>) => void }) {
@@ -44,10 +43,8 @@ export function KitPickerList({ currency, selected, onChange }: { currency: Curr
                   <div className="text-xs text-text-muted truncate">{k.items.map((i) => `${i.qty}× ${byId.get(i.productId)?.name ?? "?"}`).join(", ")}</div>
                 </div>
                 {selected.has(k.id) && (
-                  <input type="number" min={1} value={selected.get(k.id)} aria-label={`How many ${k.name}`}
-                    onFocus={(e) => e.target.select()}
-                    onChange={(e) => onChange(new Map(selected).set(k.id, Math.max(1, Number(e.target.value) || 1)))}
-                    className={`${qtyInput} w-14 text-center shrink-0`} />
+                  <NumberBox whole min={1} max={MAX_QTY} value={selected.get(k.id) ?? 1} label={`How many ${k.name}`}
+                    onChange={(n) => onChange(new Map(selected).set(k.id, n))} className="w-14 text-center shrink-0" />
                 )}
                 {kitPrice == null ? <span className="text-sm text-warning shrink-0">Not set</span> : <Price value={kitPrice} currency={currency} className="text-sm text-text-primary shrink-0" />}
               </label>

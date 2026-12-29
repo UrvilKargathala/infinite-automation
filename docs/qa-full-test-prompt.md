@@ -100,8 +100,7 @@ RULES
       Available 2, badge "No minimum set".
 
 9. PROCUREMENT — FULL LOOP
-   a. Summary cards (Out of stock, Running low, Coming from vendor, POs waiting) and the
-      "How procurement works" strip are shown; the strip collapses and stays collapsed after refresh.
+   a. Summary cards (Out of stock, Running low, Coming from vendor, POs waiting) are shown.
    b. Clicking a summary card filters the Stock table. "Hide unused products" is on by default and the
       QA TEST product is still visible (it has a reservation).
    c. Click the QA TEST Minimum cell, type 20, Enter. Badge turns orange "Running low"; Running low card

@@ -8,7 +8,6 @@ import { ReorderQueue } from "@/components/procurement/ReorderQueue";
 import { VendorPOList } from "@/components/procurement/VendorPOList";
 import { StockTable, type StockView } from "@/components/procurement/StockTable";
 import { ProcurementSummary } from "@/components/procurement/ProcurementSummary";
-import { ProcurementGuide } from "@/components/procurement/ProcurementGuide";
 import { TablePageSkeleton } from "@/components/ui/TablePageSkeleton";
 import { Num } from "@/components/ui/Num";
 
@@ -50,7 +49,6 @@ export default function ProcurementPage() {
         onStockView={(v) => { setTab("stock"); setStockView((cur) => (cur === v && tab === "stock" ? "all" : v)); }}
         onOpenPOs={() => setTab("pos")}
       />
-      <ProcurementGuide />
 
       <div className="seg mt-6 mb-4">
         {([["stock", "Stock"], ["reorder", "Reorder queue"], ["pos", "Vendor POs"]] as const).map(([t, label]) => (
