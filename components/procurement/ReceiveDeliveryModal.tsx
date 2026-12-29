@@ -4,6 +4,7 @@ import { plural } from "@/lib/utils/plural";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { ApiError, apiSend, errorMessage } from "@/lib/apiSend";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Num } from "@/components/ui/Num";
@@ -33,15 +34,19 @@ export function ReceiveDeliveryModal({ po, products, onClose }: { po: VendorPO; 
 
   async function handleSave() {
     setSaving(true);
-    const res = await fetch(`/api/procurement/pos/${po.id}/receive`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lines: rows.filter((r) => r.n > 0).map((r) => ({ itemId: r.item.id, qty: r.n })) }),
-    });
-    const body = await res.json();
-    if (!res.ok) {
+    let body: VendorPO & { toOrders: number };
+    try {
+      const lines = rows.filter((r) => r.n > 0).map((r) => ({ itemId: r.item.id, qty: r.n }));
+      body = await apiSend("POST", `/api/procurement/pos/${po.id}/receive`, { lines }, "Couldn't record the delivery");
+    } catch (err) {
       setSaving(false);
-      toast.error(body.error ?? "Couldn't record the delivery");
+      // A lost reply may still have been saved, and receiving twice would add the units twice: reload the PO and close.
+      if (err instanceof ApiError && err.status === 0) {
+        toast.error("The connection dropped, so this delivery may or may not have been saved. Check the PO's received count before entering it again.", { duration: 12_000 });
+        queryClient.invalidateQueries({ queryKey: PO_QUERY_KEY });
+        queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY });
+        onClose();
+      } else toast.error(errorMessage(err));
       return;
     }
     // Wait for the lists to reload so the PO row no longer offers Receive when the modal closes.
@@ -51,7 +56,7 @@ export function ReceiveDeliveryModal({ po, products, onClose }: { po: VendorPO; 
       queryClient.invalidateQueries({ queryKey: ["order-slip"] }),
     ]);
     setSaving(false);
-    toast.success(`${plural(units, "unit")} received — ${(body as VendorPO).status}${body.toOrders > 0 ? `. ${body.toOrders} went to orders waiting for stock` : ""}`);
+    toast.success(`${plural(units, "unit")} received — ${body.status}${body.toOrders > 0 ? `. ${body.toOrders} went to orders waiting for stock` : ""}`);
     onClose();
   }
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
-import { listAuditLogs } from "@/lib/api/audit";
+import { asTime, listAuditLogs } from "@/lib/api/audit";
 import type { AuditAction, AuditModule } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +13,8 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const { rows, nextCursor } = await listAuditLogs(me.role, {
-    from: searchParams.get("from") || undefined,
-    to: searchParams.get("to") || undefined,
+    from: asTime(searchParams.get("from")),
+    before: asTime(searchParams.get("before")),
     module: (searchParams.get("module") as AuditModule) || undefined,
     action: (searchParams.get("action") as AuditAction) || undefined,
     userId: searchParams.get("userId") ? Number(searchParams.get("userId")) : undefined,

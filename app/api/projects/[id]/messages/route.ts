@@ -17,7 +17,8 @@ function toMessage(r: Record<string, unknown>): ProjectMessage {
     attachments: r.deleted ? [] : ((r.attachments as Attachment[]) ?? []),
     createdAt: r.created_at as string,
     replyToId: (r.reply_to_id as number) ?? null,
-    replyToText: (r.reply_to_text as string) ?? null,
+    replyToText: r.reply_to_deleted ? null : ((r.reply_to_text as string) ?? null),
+    replyToDeleted: !!r.reply_to_deleted,
     replyToFullName: (r.reply_to_full_name as string) ?? null,
     isForwarded: r.is_forwarded as boolean,
     deleted: r.deleted as boolean,
@@ -34,7 +35,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     SELECT m.id, m.project_id, m.text, m.attachments, m.created_at::text AS created_at,
            m.reply_to_id, m.is_forwarded, m.deleted, m.edited, m.starred,
            u.id AS user_id, u.full_name,
-           rt.text AS reply_to_text, ru.full_name AS reply_to_full_name
+           rt.text AS reply_to_text, rt.deleted AS reply_to_deleted, ru.full_name AS reply_to_full_name
     FROM project_messages m
     JOIN users u ON u.id = m.user_id
     LEFT JOIN project_messages rt ON rt.id = m.reply_to_id
@@ -84,13 +85,15 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   }
 
   let replyToText: string | null = null;
+  let replyToDeleted = false;
   let replyToFullName: string | null = null;
   if (replyToId) {
     const rt = await sql`
-      SELECT m.text, u.full_name FROM project_messages m JOIN users u ON u.id = m.user_id WHERE m.id = ${replyToId}
+      SELECT m.text, m.deleted, u.full_name FROM project_messages m JOIN users u ON u.id = m.user_id WHERE m.id = ${replyToId}
     `;
     if (rt.length > 0) {
-      replyToText = rt[0].text as string;
+      replyToDeleted = rt[0].deleted as boolean;
+      replyToText = replyToDeleted ? null : (rt[0].text as string);
       replyToFullName = rt[0].full_name as string;
     }
   }
@@ -105,6 +108,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     createdAt: rows[0].created_at as string,
     replyToId,
     replyToText,
+    replyToDeleted,
     replyToFullName,
     isForwarded,
     deleted: false,

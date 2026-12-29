@@ -103,7 +103,7 @@ export default function CustomersPage() {
         if (badPhone || badEmail) leftBlank.push(name);
       }
     } catch {
-      // error toast already shown by the store
+      toast.warning("The import stopped part-way. Import the file again: customers already added are skipped.");
     }
     if (added) toast.success(`${added} customers imported`);
     if (leftBlank.length) toast.warning(`Phone or email was not valid, so it was left blank: ${leftBlank.slice(0, 5).join(", ")}${leftBlank.length > 5 ? ` and ${leftBlank.length - 5} more` : ""}`);
@@ -123,9 +123,9 @@ export default function CustomersPage() {
     }
   }
 
-  async function handleSave(data: CustomerInput) {
-    if (editCustomer) {
-      await update(editCustomer.id, data);
+  async function handleSave(data: CustomerInput, opened: Customer | null) {
+    if (opened) {
+      await update(opened.id, data, opened);
       toast.success("Customer updated");
     } else {
       await add(data);

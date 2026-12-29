@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import { toast } from "sonner";
 import type { Project, ProjectStage } from "@/types";
+import { ApiError, apiSend, errorMessage } from "@/lib/apiSend";
+import { sendOrToast } from "@/lib/sendOrToast";
+import { baseOf } from "@/lib/utils/changes";
 import { refreshDeals } from "@/lib/refreshDeals";
 import { refreshArchitects } from "@/lib/hooks/useArchitects";
 
@@ -10,7 +13,8 @@ interface ProjectStore {
   loading: boolean;
   fetchAll: () => Promise<void>;
   add: (project: Omit<Project, "id" | "quoteId" | "notes" | "createdAt" | "lastStageChange" | "confirmedAt">) => Promise<void>;
-  update: (id: number, patch: Partial<Omit<Project, "id">>) => Promise<void>;
+  /** `opened` = the record the user started from. Refused if someone else changed one of the same fields since. */
+  update: (id: number, patch: Partial<Omit<Project, "id">>, opened: Project) => Promise<void>;
   remove: (id: number) => Promise<void>;
   setAll: (projects: Project[]) => void;
   updateStage: (id: number, stage: ProjectStage) => Promise<void>;
@@ -36,53 +40,50 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     }
   },
   add: async (project) => {
-    const res = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(project) });
-    const created = await res.json();
-    if (!res.ok) {
-      toast.error(created.error ?? "Couldn't add the CRM record");
-      throw new Error(created.error ?? "Couldn't add the CRM record");
-    }
+    const created = await sendOrToast<Project>("POST", "/api/projects", project, "Couldn't add the CRM record");
     set((s) => ({ projects: [...s.projects, created] }));
     refreshArchitects();
   },
-  update: async (id, patch) => {
-    const res = await fetch(`/api/projects/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
-    const updated = await res.json();
-    if (!res.ok) throw new Error(updated.error ?? "Couldn't update the project");
-    set((s) => ({ projects: s.projects.map((p) => (p.id === id ? updated : p)) }));
-    refreshArchitects();
+  update: async (id, patch, opened) => {
+    try {
+      const updated = await apiSend<Project>("PATCH", `/api/projects/${id}`, { ...patch, base: baseOf(opened, patch) }, "Couldn't update the CRM record");
+      set((s) => ({ projects: s.projects.map((p) => (p.id === id ? updated : p)) }));
+      refreshArchitects();
+    } catch (err) {
+      if (err instanceof ApiError && err.conflict) void refreshDeals();
+      throw err;
+    }
   },
   remove: async (id) => {
-    const prev = get().projects;
+    const removed = get().projects.find((p) => p.id === id);
     set((s) => ({ projects: s.projects.filter((p) => p.id !== id) }));
-    const res = await fetch(`/api/projects/${id}`, { method: "DELETE" }).catch(() => null);
-    if (!res?.ok) {
-      set({ projects: prev });
-      throw new Error("Failed to delete project");
+    try {
+      await apiSend("DELETE", `/api/projects/${id}`, undefined, "Couldn't delete the CRM record");
+    } catch (err) {
+      if (removed) set((s) => ({ projects: [...s.projects, removed].sort((a, b) => a.id - b.id) }));
+      throw err;
     }
   },
   setAll: (projects) => set({ projects, loaded: true }),
   updateStage: async (id, stage) => {
     const before = get().projects.find((p) => p.id === id);
-    const prevStage = before?.stage;
+    if (!before) return;
     set((s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, stage } : p)) }));
     try {
-      const res = await fetch(`/api/projects/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stage }) });
-      const updated = await res.json();
-      if (!res.ok) throw new Error(updated.error);
+      const updated = await apiSend<Project>("PATCH", `/api/projects/${id}`, { stage, base: { stage: before.stage } }, "Couldn't move the card");
       set((s) => ({ projects: s.projects.map((p) => (p.id === id ? updated : p)) }));
       // Cancelling a confirmed deal put its stock back and closed its quote.
-      if (before?.confirmedAt && !updated.confirmedAt) void refreshDeals();
-    } catch {
-      if (prevStage) set((s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, stage: prevStage } : p)) }));
-      toast.error("Couldn't move the project — it's back where it was.");
+      if (before.confirmedAt && !updated.confirmedAt) void refreshDeals();
+    } catch (err) {
+      set((s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, stage: before.stage } : p)) }));
+      const conflict = err instanceof ApiError && err.conflict;
+      if (conflict) void refreshDeals();
+      toast.error(conflict ? "Someone else moved this card first. The board now shows where it is." : `${errorMessage(err)} The card is back where it was.`);
     }
   },
   confirm: async (id) => {
-    const res = await fetch(`/api/projects/${id}/confirm`, { method: "POST" });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? "Couldn't confirm the project");
+    const { taken, waiting } = await apiSend<{ taken: number; waiting: number }>("POST", `/api/projects/${id}/confirm`, undefined, "Couldn't confirm the project");
     void refreshDeals();
-    return { taken: body.taken, waiting: body.waiting };
+    return { taken, waiting };
   },
 }));

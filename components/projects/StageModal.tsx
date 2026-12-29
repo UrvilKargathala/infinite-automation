@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { apiSend } from "@/lib/apiSend";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -41,11 +42,8 @@ export function StageModal({
     if (!trimmed) return;
     setSaving(true);
     try {
-      const res = editing
-        ? await fetch(`/api/pipeline-stages/${editing.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: trimmed }) })
-        : await fetch("/api/pipeline-stages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: trimmed, afterId: Number(afterId) }) });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error ?? "Couldn't save the stage");
+      if (editing) await apiSend("PATCH", `/api/pipeline-stages/${editing.id}`, { name: trimmed }, "Couldn't save the stage");
+      else await apiSend("POST", "/api/pipeline-stages", { name: trimmed, afterId: Number(afterId) }, "Couldn't save the stage");
       await queryClient.invalidateQueries({ queryKey: STAGES_QUERY_KEY });
       // The server moved the cards in that column to the new name — mirror it locally.
       if (editing) {

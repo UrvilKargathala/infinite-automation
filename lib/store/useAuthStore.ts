@@ -20,7 +20,6 @@ interface AuthStore {
   error: string | null;
   fetchMe: () => Promise<void>;
   updateProfile: (patch: Partial<Pick<CurrentUser, "fullName" | "ticketAlerts" | "quoteAlerts" | "currency">>) => Promise<void>;
-  reset: () => void;
 }
 
 const emptyUser: CurrentUser = { id: 0, fullName: "", email: "", role: "Purchase", ticketAlerts: true, quoteAlerts: false, currency: DEFAULT_CURRENCY };
@@ -35,11 +34,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const res = await fetch("/api/me");
-      if (res.status === 401) {
-        // Signed out, expired, deactivated or deleted. A full reload also clears everything held in memory.
-        window.location.assign("/login");
-        return;
-      }
+      // Signed out, expired, deactivated or deleted: the login page is already loading (watchSignIn).
+      if (res.status === 401) return;
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         set({ loading: false, loaded: true, error: body.error ?? "Failed to load account", user: null });
@@ -66,5 +62,4 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     const updated = await res.json();
     set({ user: updated });
   },
-  reset: () => set({ user: null, loaded: false, loading: false, error: null }),
 }));

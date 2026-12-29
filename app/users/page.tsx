@@ -19,6 +19,7 @@ import { StatCard } from "@/components/ui/StatCard";
 export default function UsersPage() {
   const { users, add, update, remove, loaded } = useUserStore();
   const currentRole = useAuthStore((s) => s.user?.role ?? "Purchase");
+  const myId = useAuthStore((s) => s.user?.id);
 
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -60,8 +61,8 @@ export default function UsersPage() {
     return false;
   }
 
-  function canDeleteUser() {
-    return can(currentRole, "deleteUser");
+  function canDeleteUser(u: User) {
+    return can(currentRole, "deleteUser") && u.id !== myId;
   }
 
   function handleExport() {
@@ -82,7 +83,7 @@ export default function UsersPage() {
   }
 
   async function handleDelete(id: number) {
-    if (await confirmDialog({ title: "Delete this user?", message: "This can't be undone.", confirmLabel: "Delete", tone: "danger" })) {
+    if (await confirmDialog({ title: "Delete this user?", message: "They can't sign in any more, and this can't be undone. Their chat messages and history stay.", confirmLabel: "Delete", tone: "danger" })) {
       remove(id).then(() => toast.success("User deleted")).catch(() => {
         // error toast already shown by the store
       });
@@ -90,16 +91,12 @@ export default function UsersPage() {
   }
 
   async function handleSave(data: UserInput) {
-    try {
-      if (editUser) {
-        await update(editUser.id, data);
-        toast.success("User updated");
-      } else {
-        await add(data);
-        toast.success("User added");
-      }
-    } catch {
-      // error toast already shown by the store
+    if (editUser) {
+      await update(editUser.id, data);
+      toast.success(data.password ? `New password saved for ${data.fullName}` : "User updated", { description: data.password ? undefined : "Their password wasn't changed." });
+    } else {
+      await add(data);
+      toast.success("User added");
     }
   }
 

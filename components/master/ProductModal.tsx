@@ -6,97 +6,11 @@ import { toast } from "sonner";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { useProductStore } from "@/lib/store/useProductStore";
-import { CURRENCIES, CURRENCY_CODES, type CurrencyCode } from "@/lib/utils/currency";
+import type { CurrencyCode } from "@/lib/utils/currency";
 import type { Product } from "@/types";
 import { Select } from "@/components/ui/Select";
 import { priceError, skuKey, skuTakenMessage } from "@/lib/utils/productRules";
-import { useCurrency } from "@/lib/hooks/useCurrency";
-
-function PriceEditor({ prices, onChange, inputClass }: { prices: Partial<Record<CurrencyCode, string>>; onChange: (p: Partial<Record<CurrencyCode, string>>) => void; inputClass: string }) {
-  // Start on the user's Settings currency and list it first; other currencies stay available.
-  const myCurrency = useCurrency();
-  const order = [myCurrency, ...CURRENCY_CODES.filter((c) => c !== myCurrency)];
-  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>(myCurrency);
-  const [priceValue, setPriceValue] = useState("");
-
-  const setCurrencies = Object.keys(prices).filter((c) => prices[c as CurrencyCode] !== undefined && prices[c as CurrencyCode] !== "") as CurrencyCode[];
-  const availableCurrencies = order.filter((c) => !setCurrencies.includes(c));
-
-  useEffect(() => {
-    if (availableCurrencies.length > 0 && !availableCurrencies.includes(selectedCurrency)) {
-      setSelectedCurrency(availableCurrencies[0]);
-    }
-  }, [availableCurrencies, selectedCurrency]);
-
-  function handleAdd() {
-    if (!priceValue.trim() || isNaN(Number(priceValue))) return;
-    onChange({ ...prices, [selectedCurrency]: priceValue });
-    setPriceValue("");
-    const remaining = order.filter((c) => c !== selectedCurrency && !setCurrencies.includes(c));
-    if (remaining.length > 0) setSelectedCurrency(remaining[0]);
-  }
-
-  function handleRemove(c: CurrencyCode) {
-    const next = { ...prices };
-    delete next[c];
-    onChange(next);
-  }
-
-  return (
-    <div className="space-y-2">
-      {setCurrencies.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {setCurrencies.map((c) => (
-            <div key={c} className="flex items-center gap-1.5 bg-surface-alt border border-border rounded-lg px-3 py-1.5">
-              <span className="text-xs text-text-muted">{CURRENCIES[c].symbol}</span>
-              <input
-                type="number"
-                className="w-20 bg-transparent text-sm text-text-primary focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                value={prices[c] ?? ""}
-                onChange={(e) => onChange({ ...prices, [c]: e.target.value })}
-              />
-              <span className="text-xs text-text-muted">{c}</span>
-              <button type="button" onClick={() => handleRemove(c)} className="text-text-muted hover:text-danger ml-1 text-sm leading-none">&times;</button>
-            </div>
-          ))}
-        </div>
-      )}
-      {availableCurrencies.length > 0 && (
-        <div className="flex items-center gap-2">
-          <Select
-            className={`${inputClass} !w-auto min-w-[120px]`}
-            value={selectedCurrency}
-            onChange={(e) => setSelectedCurrency(e.target.value as CurrencyCode)}
-          >
-            {availableCurrencies.map((c) => (
-              <option key={c} value={c}>{c} ({CURRENCIES[c].symbol})</option>
-            ))}
-          </Select>
-          <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-text-muted">{CURRENCIES[selectedCurrency].symbol}</span>
-            <input
-              className={`${inputClass} pl-9`}
-              type="number"
-              placeholder="Price"
-              value={priceValue}
-              onChange={(e) => setPriceValue(e.target.value)}
-              onBlur={handleAdd} // commit a typed price even if "+ Add" wasn't clicked before Save
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAdd(); } }}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={!priceValue.trim()}
-            className="px-3 py-2.5 rounded-lg text-sm text-white bg-brand-blue hover:bg-brand-blue/90 disabled:opacity-40 transition-colors shrink-0"
-          >
-            + Add
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
+import { EMPTY_DRAFT, PriceEditor, usePriceRows, type PriceDraft, type PriceTexts } from "@/components/master/PriceEditor";
 
 interface Props {
   open: boolean;
@@ -114,7 +28,9 @@ export function ProductModal({ open, onClose, product }: Props) {
   const [category, setCategory] = useState("");
   const [hsn, setHsn] = useState("");
   const [description, setDescription] = useState("");
-  const [prices, setPrices] = useState<Partial<Record<CurrencyCode, string>>>({});
+  const [prices, setPrices] = useState<PriceTexts>({});
+  const [draft, setDraft] = useState<PriceDraft>(EMPTY_DRAFT);
+  const { all: allPrices } = usePriceRows(prices, draft);
   const [status, setStatus] = useState<"Active" | "Inactive">("Active");
   const [addingNewBrand, setAddingNewBrand] = useState(false);
   const [addingNewCategory, setAddingNewCategory] = useState(false);
@@ -128,7 +44,7 @@ export function ProductModal({ open, onClose, product }: Props) {
         setCategory(product.category);
         setHsn(product.hsn);
         setDescription(product.description || "");
-        const p: Partial<Record<CurrencyCode, string>> = {};
+        const p: PriceTexts = {};
         for (const [c, v] of Object.entries(product.prices ?? {})) {
           p[c as CurrencyCode] = String(v);
         }
@@ -147,6 +63,7 @@ export function ProductModal({ open, onClose, product }: Props) {
         setPrices({});
         setStatus("Active");
       }
+      setDraft(EMPTY_DRAFT);
       setAddingNewBrand(false);
       setAddingNewCategory(false);
     }
@@ -154,7 +71,7 @@ export function ProductModal({ open, onClose, product }: Props) {
 
   const categories = brand ? categoriesByBrand(brand) : [];
   const parsedPrices: Partial<Record<CurrencyCode, number>> = {};
-  for (const [c, v] of Object.entries(prices)) {
+  for (const [c, v] of Object.entries(allPrices)) {
     const n = v ? Number(v) : NaN;
     if (!isNaN(n) && v?.trim()) parsedPrices[c as CurrencyCode] = n;
   }
@@ -316,7 +233,7 @@ export function ProductModal({ open, onClose, product }: Props) {
 
         <div className="col-span-2">
           <label className={labelClass}>Prices by currency</label>
-          <PriceEditor prices={prices} onChange={setPrices} inputClass={inputClass} />
+          <PriceEditor prices={prices} onChange={setPrices} draft={draft} onDraft={setDraft} inputClass={inputClass} />
           {badPrice && <p className="text-xs text-danger mt-1">{badPrice}</p>}
         </div>
 

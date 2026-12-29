@@ -5,19 +5,13 @@ import { useRouter } from "next/navigation";
 import { User, Settings, LogOut } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { RoleBadge } from "@/components/users/RoleBadge";
+import { signOut } from "@/lib/signOut";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 
 export function UserMenu({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const reset = useAuthStore((s) => s.reset);
-
-  async function handleSignOut() {
-    await fetch("/api/logout", { method: "POST" });
-    reset();
-    router.push("/login");
-  }
 
   function goTo(href: string) {
     router.push(href);
@@ -78,7 +72,7 @@ export function UserMenu({ onClose }: { onClose: () => void }) {
       <div className="my-2 border-t border-border" />
 
       <button
-        onClick={handleSignOut}
+        onClick={signOut}
         className="w-full px-3 py-2 rounded-lg text-sm text-danger hover:bg-surface-alt flex items-center gap-2"
       >
         <LogOut size={16} />

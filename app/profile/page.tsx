@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, Lock, LogOut, Settings2, ShieldCheck, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconTile } from "@/components/ui/IconTile";
 import { ProfileHero } from "@/components/profile/ProfileHero";
+import { signOut } from "@/lib/signOut";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useProjectStore } from "@/lib/store/useProjectStore";
 import { can, type Action } from "@/lib/utils/permissions";
@@ -25,8 +25,7 @@ const ACCESS: { label: string; action: Action | null }[] = [
 ];
 
 export default function ProfilePage() {
-  const router = useRouter();
-  const { user, updateProfile, reset } = useAuthStore();
+  const { user, updateProfile } = useAuthStore();
   const [fullName, setFullName] = useState(user?.fullName ?? "");
   const [saving, setSaving] = useState(false);
 
@@ -51,12 +50,6 @@ export default function ProfilePage() {
     } finally {
       setSaving(false);
     }
-  }
-
-  async function handleSignOut() {
-    await fetch("/api/logout", { method: "POST" });
-    reset();
-    router.push("/login");
   }
 
   const inputClass =
@@ -159,7 +152,7 @@ export default function ProfilePage() {
           <Card>
             <h2 className="text-lg text-text-primary">Account</h2>
             <p className="text-sm text-text-secondary mt-1">Sign out of this device. You&apos;ll need your email and password to sign back in.</p>
-            <Button variant="danger" icon={LogOut} onClick={handleSignOut} className="w-full justify-center mt-4">Sign out</Button>
+            <Button variant="danger" icon={LogOut} onClick={signOut} className="w-full justify-center mt-4">Sign out</Button>
           </Card>
         </div>
       </div>

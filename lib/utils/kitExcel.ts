@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { readNumber, readSheet, type ImportProblem } from "@/lib/utils/excelSheet";
 import type { Kit, Product } from "@/types";
 
 // One row per component: a kit with 3 products is 3 rows sharing its Kit SKU.
@@ -20,23 +21,30 @@ export function exportKits(kits: Kit[], productsById: Map<number, Product>): voi
 
 export type ParsedKit = { sku: string; name: string; description: string; discountPct: number; items: { sku: string; qty: number }[] };
 
-/** Read the Kits sheet back into kits grouped by Kit SKU (the API matches Product SKUs to the Master File). */
-export function parseKits(buf: ArrayBuffer): ParsedKit[] {
-  const wb = XLSX.read(buf, { type: "array" });
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]]);
-  const col = (r: Record<string, unknown>, k: string) => {
-    const key = Object.keys(r).find((x) => x.trim().toLowerCase() === k.toLowerCase());
-    return key ? String(r[key] ?? "").trim() : "";
-  };
+/**
+ * Read the Kits sheet back into kits grouped by Kit SKU (the API matches Product SKUs to the Master File).
+ * `problems` lists rows that can't be read; a kit missing one of its products must not be imported, so then none is.
+ */
+export function parseKits(buf: ArrayBuffer): { kits: ParsedKit[]; problems: ImportProblem[] } {
   const kits = new Map<string, ParsedKit>();
-  for (const r of rows) {
-    const sku = col(r, "Kit SKU").toUpperCase();
-    const productSku = col(r, "Product SKU");
-    if (!sku || !productSku) continue;
+  const problems: ImportProblem[] = [];
+  for (const r of readSheet(buf)) {
+    const report = (message: string) => problems.push({ row: r.row, message });
+    const sku = r.text("Kit SKU").toUpperCase();
+    const productSku = r.text("Product SKU");
+    const productName = r.text("Product Name");
+    if (!sku && !productSku && !productName) continue; // a note, not a kit row
+    if (!sku) { report("Kit SKU is empty"); continue; }
+    if (!productSku) report(productName ? `"${productName}" has no Product SKU` : "Product SKU is empty");
+
     if (!kits.has(sku)) {
-      kits.set(sku, { sku, name: col(r, "Kit Name"), description: col(r, "Description"), discountPct: Number(col(r, "Discount %")) || 0, items: [] });
+      const discount = readNumber(r.cell("Discount %"));
+      if (discount === null || (discount !== undefined && (discount < 0 || discount > 100))) report(`Discount "${r.text("Discount %")}" must be a number from 0 to 100`);
+      kits.set(sku, { sku, name: r.text("Kit Name"), description: r.text("Description"), discountPct: discount ?? 0, items: [] });
     }
-    kits.get(sku)!.items.push({ sku: productSku, qty: Number(col(r, "Qty")) || 1 });
+    const qty = readNumber(r.cell("Qty")) === undefined ? 1 : readNumber(r.cell("Qty"));
+    if (qty == null || !Number.isInteger(qty) || qty < 1) { report(`Qty "${r.text("Qty")}" must be a whole number, 1 or more`); continue; }
+    kits.get(sku)!.items.push({ sku: productSku, qty });
   }
-  return [...kits.values()];
+  return { kits: [...kits.values()], problems };
 }

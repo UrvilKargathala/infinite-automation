@@ -29,8 +29,9 @@ export async function POST(req: Request) {
     if (existing.has(sku.toLowerCase())) { skipped.push({ sku, reason: "kit SKU already exists" }); continue; }
     const unknown = k.items.filter((i) => !bySku.has(i.sku.trim().toLowerCase())).map((i) => i.sku);
     if (unknown.length) { skipped.push({ sku, reason: `unknown product SKU${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}` }); continue; }
+    if (k.items.some((i) => !Number.isInteger(i.qty) || i.qty < 1)) { skipped.push({ sku, reason: "a quantity isn't a whole number, 1 or more" }); continue; }
     const merged = new Map<number, number>();
-    k.items.forEach((i) => { const pid = bySku.get(i.sku.trim().toLowerCase())!; merged.set(pid, (merged.get(pid) ?? 0) + Math.max(1, Math.round(i.qty) || 1)); });
+    k.items.forEach((i) => { const pid = bySku.get(i.sku.trim().toLowerCase())!; merged.set(pid, (merged.get(pid) ?? 0) + i.qty); });
     if (merged.size === 0) { skipped.push({ sku, reason: "no components" }); continue; }
     await withTransaction(async (db) => {
       const [row] = (await db.query(

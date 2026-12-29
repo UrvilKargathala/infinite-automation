@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Plus, Trash2, GripVertical, Printer, Copy } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -31,7 +31,9 @@ import { useCurrency } from "@/lib/hooks/useCurrency";
 import { addDays, toISODate, today } from "@/components/ui/calendar";
 import { Price } from "@/components/ui/Price";
 import { Num } from "@/components/ui/Num";
-import { calcLineTotal, calcSectionSubtotal, calcQuoteTotal, EMPTY_QUOTE_MESSAGE, hasItems } from "@/lib/utils/quote";
+import { calcLineTotal, calcSectionSubtotal, calcQuoteTotal, quoteProblem } from "@/lib/utils/quote";
+import { changedFields, sameValue } from "@/lib/utils/changes";
+import { refreshDeals } from "@/lib/refreshDeals";
 import { printQuote } from "@/lib/utils/quotePdf";
 import { kitBrandLabel, kitContents, kitQuoteLine } from "@/lib/utils/kits";
 import { useKits } from "@/lib/hooks/useKits";
@@ -59,8 +61,10 @@ function emptySection(): Section {
 const numberInputClass =
   "bg-white border border-border rounded py-1 px-2 text-sm focus:border-brand-blue focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
 
+type QuoteDraft = Omit<Quote, "id" | "number">;
+
 /** New quotes take the creator's Settings currency; local calendar dates so early-morning quotes aren't dated yesterday. */
-function emptyQuoteDraft(currency: CurrencyCode): Omit<Quote, "id" | "number"> {
+function emptyQuoteDraft(currency: CurrencyCode): QuoteDraft {
   const now = today();
   return { clientId: null, customerId: null, client: "", date: toISODate(now), validUntil: toISODate(addDays(now, 30)), status: "Draft", currency, sections: [emptySection()] };
 }
@@ -88,17 +92,34 @@ export function QuoteModal({
   }, [fetchCustomers]);
 
   const myCurrency = useCurrency();
-  const [draft, setDraft] = useState<Omit<Quote, "id" | "number">>(() => emptyQuoteDraft(myCurrency));
+  // The copy in the list is kept up to date, so prefer it over the one the form was opened with.
+  const live = useQuoteStore((s) => (quote ? s.quotes.find((q) => q.id === quote.id) ?? quote : null));
+  const initial = useMemo(() => {
+    if (!live) return emptyQuoteDraft(myCurrency);
+    const { id: _id, number: _n, ...rest } = live;
+    return rest;
+  }, [live, myCurrency]);
+  const [draft, setDraft] = useState<QuoteDraft>(initial);
+  // What the draft started from: only what differs from it is saved, and only if it's still what the server has.
+  const [opened, setOpened] = useState<QuoteDraft>(initial);
+  const dirty = !sameValue(draft, opened);
+  const session = useRef<number | "new" | null>(null);
 
+  // Fills the form when it opens, and again if a newer copy arrives before anything was changed. Typed work is never replaced.
   useEffect(() => {
-    if (!open) return;
-    if (quote) {
-      const { id: _id, number: _n, ...rest } = quote;
-      setDraft(JSON.parse(JSON.stringify(rest)));
-    } else {
-      setDraft(emptyQuoteDraft(myCurrency));
-    }
-  }, [open, quote, myCurrency]);
+    if (!open) { session.current = null; return; }
+    const key = quote?.id ?? "new";
+    if (session.current === key && dirty) return;
+    session.current = key;
+    setOpened(initial);
+    setDraft(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, quote?.id, initial]);
+
+  // The list may have been loaded hours ago: get the latest before the user starts editing.
+  useEffect(() => {
+    if (open && quote?.id && !viewMode) void refreshDeals();
+  }, [open, quote?.id, viewMode]);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
@@ -185,12 +206,12 @@ export function QuoteModal({
   const linesLocked = stockTaken && draft.status === "Accepted";
 
   // Not relevant once stock is taken, or on an already accepted quote (e.g. an imported past deal): saving takes nothing.
-  const takesNoStock = stockTaken || (quote?.status === "Accepted" && draft.status === "Accepted");
+  const takesNoStock = stockTaken || (!!quote && opened.status === "Accepted" && draft.status === "Accepted");
   const stockWarnings = useQuoteStockWarnings(takesNoStock ? undefined : draft.sections);
 
   /** Accepting takes stock and un-accepting returns it, so say so first. */
   function confirmStockChange(): Promise<boolean> {
-    if (draft.status === "Accepted" && quote?.status !== "Accepted") {
+    if (draft.status === "Accepted" && !(quote && opened.status === "Accepted")) {
       return confirmDialog({
         title: "Accept this quote?",
         message: "Its products are taken out of stock now." + (stockWarnings.short.length > 0 ? " Missing units are taken automatically when stock arrives." : ""),
@@ -207,11 +228,14 @@ export function QuoteModal({
   // Close only once the save has landed, so the list behind already shows the new amount; on failure keep the draft.
   async function handleSave() {
     if (!draft.client.trim() || saving) return;
-    if (!hasItems(draft.sections)) { toast.error(EMPTY_QUOTE_MESSAGE); return; }
+    const changes = quote ? changedFields(opened, draft) : draft;
+    if (Object.keys(changes).length === 0) { toast.info("No changes to save"); return; }
+    const problem = quoteProblem(changes);
+    if (problem) { toast.error(problem); return; }
     if (!(await confirmStockChange())) return;
     setSaving(true);
     try {
-      const change = quote ? await update(quote.id, draft) : await add(draft);
+      const change = quote ? await update(quote.id, changes, opened) : await add(draft);
       const saved = quote ? "Quote updated" : "Quote created";
       if (change?.waiting) toast.warning(`${saved}. ${plural(change.taken ?? 0, "unit")} taken from stock, ${change.waiting} waiting for stock`);
       else if (change?.taken) toast.success(`${saved}. ${plural(change.taken, "unit")} taken from stock`);
@@ -244,10 +268,11 @@ export function QuoteModal({
       title={
         <div className="flex items-center gap-3">
           <span>{title}</span>
-          {quote && <Badge color={statusConfig(quote.status)}>{quote.status}</Badge>}
+          {quote && <Badge color={statusConfig(opened.status)}>{opened.status}</Badge>}
         </div>
       }
       maxWidth="max-w-6xl"
+      dirty={isEditing && dirty}
       footer={
         isEditing ? (
           <>
@@ -642,8 +667,9 @@ function SortableSection({
                         type="number"
                         className={`${numberInputClass} w-20 text-right`}
                         value={item.price}
+                        min={0}
                         onFocus={(e) => e.target.select()}
-                        onChange={(e) => onUpdateItem(item.id, { price: Number(e.target.value) || 0 })}
+                        onChange={(e) => onUpdateItem(item.id, { price: Math.max(0, Number(e.target.value) || 0) })}
                       />
                     ) : (
                       <Price value={item.price} currency={currency} className="text-sm" />

@@ -14,6 +14,8 @@ export interface ConfirmOptions {
   details?: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** A message to read, not a question: only the confirm button is shown. */
+  noCancel?: boolean;
   /** "danger" for deletes and cancellations: red button, and Cancel is the focused default. */
   tone?: "danger" | "default";
 }
@@ -35,6 +37,11 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => useConfirmStore.setState({ options, resolve }));
 }
 
+/** Asked before closing a form that has unsaved changes. */
+export function confirmDiscard(): Promise<boolean> {
+  return confirmDialog({ title: "Discard changes?", message: "What you changed hasn't been saved.", confirmLabel: "Discard", cancelLabel: "Keep editing", tone: "danger" });
+}
+
 function settle(ok: boolean) {
   const { resolve } = useConfirmStore.getState();
   useConfirmStore.setState({ options: null, resolve: null });
@@ -48,10 +55,14 @@ export function ConfirmHost() {
   useEffect(() => {
     if (!options) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") settle(false);
+      if (e.key !== "Escape") return;
+      // Heard first (capture) and stopped here, so the form underneath doesn't close as well.
+      e.preventDefault();
+      e.stopPropagation();
+      settle(false);
     }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, [options]);
 
   if (!options) return null;
@@ -82,9 +93,11 @@ export function ConfirmHost() {
         </div>
         {options.details && <div className="mt-4 max-h-[40vh] overflow-y-auto">{options.details}</div>}
         <div className="mt-5 flex items-center justify-end gap-2">
-          <ButtonFocus focus={danger}>
-            <Button variant="secondary" onClick={() => settle(false)}>{options.cancelLabel ?? "Cancel"}</Button>
-          </ButtonFocus>
+          {!options.noCancel && (
+            <ButtonFocus focus={danger}>
+              <Button variant="secondary" onClick={() => settle(false)}>{options.cancelLabel ?? "Cancel"}</Button>
+            </ButtonFocus>
+          )}
           <ButtonFocus focus={!danger}>
             <Button variant={danger ? "danger" : "primary"} onClick={() => settle(true)}>{options.confirmLabel ?? "Confirm"}</Button>
           </ButtonFocus>

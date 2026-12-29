@@ -4,6 +4,7 @@ import { plural } from "@/lib/utils/plural";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { apiSend, errorMessage } from "@/lib/apiSend";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Num } from "@/components/ui/Num";
@@ -53,19 +54,17 @@ export function StockAdjustModal({ product, stock, onClose }: { product: Product
     setSaving(true);
     const body: Record<string, unknown> = { note, minBuffer: buffer };
     if (diff !== 0) body.setTo = n;
-    const res = await fetch(`/api/inventory/stock/${product.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const result = await res.json();
-    setSaving(false);
-    if (!res.ok) {
-      toast.error(result.error ?? "Couldn't update stock");
+    let result: StockRow & { toOrders: number };
+    try {
+      result = await apiSend("PATCH", `/api/inventory/stock/${product.id}`, body, "Couldn't update stock");
+    } catch (err) {
+      toast.error(errorMessage(err));
       return;
+    } finally {
+      setSaving(false);
     }
     queryClient.setQueryData<StockRow[]>(STOCK_QUERY_KEY, (rows) =>
-      rows?.map((r) => (r.productId === product.id ? (result as StockRow) : r)),
+      rows?.map((r) => (r.productId === product.id ? result : r)),
     );
     toast.success(result.toOrders > 0 ? `Stock updated. ${plural(result.toOrders, "unit")} went to orders waiting for stock` : "Stock updated");
     if (result.toOrders > 0) queryClient.invalidateQueries({ queryKey: ["order-slip"] });

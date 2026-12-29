@@ -10,7 +10,8 @@ export const sql = neon(process.env.DATABASE_URL, { fetchOptions: { cache: "no-s
 
 /** A refusal inside a transaction that should reach the client as `{ error }` with this status. */
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  /** `conflict`: refused because someone else changed the record first, so the page should reload its copy. */
+  constructor(public status: number, message: string, public conflict = false) {
     super(message);
   }
 }

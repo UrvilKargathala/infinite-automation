@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { apiSend, errorMessage } from "@/lib/apiSend";
 import { Pencil } from "lucide-react";
 import { Num } from "@/components/ui/Num";
 import { STOCK_QUERY_KEY } from "@/lib/hooks/useStock";
@@ -24,13 +25,13 @@ export function MinLevelCell({ productId, value, available, editable }: { produc
     if (draft.trim() === "" || !Number.isInteger(n) || n < 0) { toast.error("Enter a whole number, 0 or more"); return; }
     if (n === value) { setDraft(null); return; }
     setSaving(true);
-    const res = await fetch(`/api/inventory/stock/${productId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ minBuffer: n }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) { setSaving(false); toast.error(body.error ?? "Couldn't save the minimum"); return; }
+    try {
+      await apiSend("PATCH", `/api/inventory/stock/${productId}`, { minBuffer: n }, "Couldn't save the minimum");
+    } catch (err) {
+      setSaving(false);
+      toast.error(errorMessage(err));
+      return;
+    }
     await queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY });
     setSaving(false);
     setDraft(null);

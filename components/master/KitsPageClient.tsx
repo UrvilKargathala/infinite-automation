@@ -21,7 +21,8 @@ import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useProductStore } from "@/lib/store/useProductStore";
 import { can } from "@/lib/utils/permissions";
 import { kitCanBuild, kitPricing, kitWarnings } from "@/lib/utils/kits";
-import { exportKits, parseKits } from "@/lib/utils/kitExcel";
+import { exportKits, parseKits, type ParsedKit } from "@/lib/utils/kitExcel";
+import { showImportProblems } from "@/components/ui/ImportProblems";
 import type { Kit } from "@/types";
 import { StatCard } from "@/components/ui/StatCard";
 
@@ -65,7 +66,14 @@ export function KitsPageClient() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const parsed = parseKits(await file.arrayBuffer());
+    let parsed: ParsedKit[];
+    try {
+      const { kits: read, problems } = parseKits(await file.arrayBuffer());
+      if (problems.length > 0) return void showImportProblems(problems);
+      parsed = read;
+    } catch {
+      return toast.error("Couldn't read this file. Save it as an Excel or CSV file and try again.");
+    }
     if (parsed.length === 0) return toast.error("No kits found — the sheet needs Kit SKU, Kit Name, Product SKU and Qty columns");
     importKits.mutate(parsed, {
       onSuccess: ({ imported, skipped }) => {
