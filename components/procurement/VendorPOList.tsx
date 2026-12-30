@@ -17,6 +17,7 @@ import { useProductStore } from "@/lib/store/useProductStore";
 import { usePurchaseOrders, PO_QUERY_KEY } from "@/lib/hooks/usePurchaseOrders";
 import { STOCK_QUERY_KEY } from "@/lib/hooks/useStock";
 import { printPO } from "@/lib/utils/poPdf";
+import { apiSend, errorMessage } from "@/lib/apiSend";
 import { ReceiveDeliveryModal } from "./ReceiveDeliveryModal";
 import type { VendorPO, VendorPOStatus } from "@/types";
 import { SkeletonList } from "@/components/ui/Skeleton";
@@ -53,42 +54,28 @@ export function VendorPOList({ highlightId }: { highlightId?: number | null }) {
     queryClient.invalidateQueries({ queryKey: STOCK_QUERY_KEY }),
   ]);
 
-  async function act(po: VendorPO, action: "issue" | "cancel" | "close", ask: ConfirmOptions, done: string) {
+  async function run(po: VendorPO, ask: ConfirmOptions, save: () => Promise<unknown>, done: string) {
     if (!(await confirmDialog(ask))) return;
     setBusyId(po.id);
-    const res = await fetch(`/api/procurement/pos/${po.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    const body = await res.json();
-    if (!res.ok) {
+    try {
+      await save();
+      // Keep the row busy until the lists have reloaded, so its buttons never show the old status.
+      await refreshLists();
+      toast.success(done);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
       setBusyId(null);
-      toast.error(body.error ?? "Couldn't update the PO");
-      return;
     }
-    // Keep the row busy until the lists have reloaded, so its buttons never show the old status.
-    await refreshLists();
-    setBusyId(null);
-    toast.success(done);
   }
 
+  const act = (po: VendorPO, action: "issue" | "cancel" | "close", ask: ConfirmOptions, done: string) =>
+    run(po, ask, () => apiSend("PATCH", `/api/procurement/pos/${po.id}`, { action }, "Couldn't update the PO"), done);
+
   /** Delete a PO that never moved stock (Draft, or Cancelled with nothing received). */
-  async function removePO(po: VendorPO) {
-    if (!(await confirmDialog({ title: `Delete ${po.number}?`, message: "This can't be undone.", confirmLabel: "Delete", tone: "danger" }))) return;
-    setBusyId(po.id);
-    const res = await fetch(`/api/procurement/pos/${po.id}`, { method: "DELETE" });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setBusyId(null);
-      toast.error(body.error ?? "Couldn't delete the PO");
-      return;
-    }
-    // Keep the row busy until the lists have reloaded, so its buttons never show the old status.
-    await refreshLists();
-    setBusyId(null);
-    toast.success(`${po.number} deleted`);
-  }
+  const removePO = (po: VendorPO) =>
+    run(po, { title: `Delete ${po.number}?`, message: "This can't be undone.", confirmLabel: "Delete", tone: "danger" },
+      () => apiSend("DELETE", `/api/procurement/pos/${po.id}`, undefined, "Couldn't delete the PO"), `${po.number} deleted`);
 
   function handleExport() {
     exportSheet(

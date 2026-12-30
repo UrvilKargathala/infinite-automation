@@ -45,7 +45,9 @@ export async function notifyChatMessage(opts: {
       [opts.recordId, opts.sender.id]
     )) as { user_id: number }[];
     const assignee = users.find((u) => u.full_name.trim().toLowerCase() === opts.assignedName.trim().toLowerCase());
-    const followers = new Set<number>(participants.map((p) => p.user_id));
+    // Someone deactivated or deleted since they posted is no longer told.
+    const active = new Set(users.map((u) => u.id));
+    const followers = new Set<number>(participants.map((p) => p.user_id).filter((id) => active.has(id)));
     if (assignee && assignee.id !== opts.sender.id) followers.add(assignee.id);
     mentioned.forEach((id) => followers.delete(id));
 

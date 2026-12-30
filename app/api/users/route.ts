@@ -6,6 +6,7 @@ import { logAction } from "@/lib/api/audit";
 import { DEFAULT_CURRENCY, isCurrencyCode } from "@/lib/utils/currency";
 import { hashPassword } from "@/lib/password";
 import { isStrongPassword } from "@/lib/utils/passwordRules";
+import { isDeletedUser } from "@/lib/usersDb";
 import type { UserInput, User } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +28,9 @@ export async function GET() {
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const rows = await sql`SELECT * FROM users ORDER BY id`;
-  const users = rows.map(toUser);
-  if (can(me.role, "viewUsers")) return NextResponse.json(users);
+  const active = rows.filter((r) => !isDeletedUser(r.email));
+  if (can(me.role, "viewUsers")) return NextResponse.json(active.map((r) => ({ ...toUser(r), hasPassword: Boolean(r.password_hash) })));
+  const users = active.map(toUser);
   // Everyone needs teammates' names for assignee/engineer pickers and @mentions, but only admins see
   // emails and personal settings. Your own row stays complete.
   return NextResponse.json(users.map((u) => (u.id === me.id ? u : { ...u, email: "", ticketAlerts: false, quoteAlerts: false, currency: DEFAULT_CURRENCY })));
@@ -68,5 +70,5 @@ export async function POST(req: Request) {
     actor: me,
   });
 
-  return NextResponse.json(created, { status: 201 });
+  return NextResponse.json({ ...created, hasPassword: true }, { status: 201 });
 }

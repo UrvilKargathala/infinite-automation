@@ -2,9 +2,7 @@
 
 import { toast } from "sonner";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
-import { useStock } from "@/lib/hooks/useStock";
 import { useProductStore } from "@/lib/store/useProductStore";
-import { plural } from "@/lib/utils/plural";
 import type { Product } from "@/types";
 
 /**
@@ -14,7 +12,6 @@ import type { Product } from "@/types";
 export function useDeleteProduct(): (p: Product) => Promise<void> {
   const remove = useProductStore((s) => s.remove);
   const update = useProductStore((s) => s.update);
-  const { byProduct } = useStock();
 
   async function archive(p: Product) {
     await update(p.id, { status: "Inactive" });
@@ -25,10 +22,9 @@ export function useDeleteProduct(): (p: Product) => Promise<void> {
   }
 
   return async (p) => {
-    const units = byProduct.get(p.id)?.physical ?? 0;
     const ok = await confirmDialog({
       title: `Delete "${p.name}"?`,
-      message: `${units > 0 ? `It still has ${plural(units, "unit")} in stock. ` : ""}Its prices and stock history are deleted too. This can't be undone.`,
+      message: "Its prices and stock history are deleted too. This can't be undone.",
       confirmLabel: "Delete",
       tone: "danger",
     });

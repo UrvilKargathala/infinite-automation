@@ -17,9 +17,11 @@ interface Props {
   value: number | null;
   onChange: (customerId: number, customerName: string) => void;
   label?: string;
+  /** The name on a saved record whose customer has been deleted, shown while no other customer is picked. */
+  deletedName?: string;
 }
 
-export function CustomerPicker({ value, onChange, label = "Customer" }: Props) {
+export function CustomerPicker({ value, onChange, label = "Customer", deletedName }: Props) {
   const { customers, fetchAll, add } = useCustomerStore();
   const [addingNew, setAddingNew] = useState(false);
   const [name, setName] = useState("");
@@ -100,7 +102,7 @@ export function CustomerPicker({ value, onChange, label = "Customer" }: Props) {
           if (customer) onChange(customer.id, customer.name);
         }}
       >
-        <option value="">Select customer...</option>
+        <option value="">{deletedName ? `${deletedName} (deleted customer)` : "Select customer..."}</option>
         {customers.map((c) => (
           <option key={c.id} value={c.id}>{c.name}</option>
         ))}

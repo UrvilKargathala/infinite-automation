@@ -48,10 +48,12 @@ export default function ArchitectsPage() {
       toast.success(editing ? "Architect updated" : "Architect added");
       setModalOpen(false);
       setEditing(null);
-      // A rename changes the architect on customers / CRM records too.
+      // The server renamed the architect on customers and CRM records too. Left as they were, these lists would offer the old name again.
       if (editing && editing.name !== data.name.trim()) {
-        useCustomerStore.getState().fetchAll();
-        useProjectStore.getState().fetchAll();
+        const old = editing.name.trim().toLowerCase();
+        const rename = <T extends { architect: string }>(x: T): T => (x.architect?.trim().toLowerCase() === old ? { ...x, architect: data.name.trim() } : x);
+        useCustomerStore.setState((s) => ({ customers: s.customers.map(rename) }));
+        useProjectStore.setState((s) => ({ projects: s.projects.map(rename) }));
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't save the architect");

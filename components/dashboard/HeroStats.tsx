@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, CalendarDays, FilePlus2, Minus, Trophy } from "lucide-react";
+import { addDays, toISODate, today } from "@/components/ui/calendar";
 import { CountUp } from "@/components/ui/CountUp";
 import { Num } from "@/components/ui/Num";
 import { formatMoneyCompact, type CurrencyCode } from "@/lib/utils/currency";
@@ -10,11 +11,7 @@ import { inMonth } from "@/lib/utils/dashboardMetrics";
 import { CANCELLED, CANCELLED_COLOR, stagePhase } from "@/lib/utils/pipeline";
 import type { PipelineStage, Project, Quote } from "@/types";
 
-const dayStr = (offset = 0) => {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return d.toISOString().slice(0, 10);
-};
+const dayStr = (offset = 0) => toISODate(addDays(today(), offset));
 
 function Delta({ cur, prev, label }: { cur: number; prev: number; label: string }) {
   const Icon = cur > prev ? ArrowUpRight : cur < prev ? ArrowDownRight : Minus;

@@ -97,12 +97,18 @@ function toAuditLog(row: Record<string, unknown>): AuditLog {
 }
 
 export interface AuditFilters {
+  /** ISO times. The page works out where a day starts and ends, because only the browser knows the user's clock. */
   from?: string;
-  to?: string;
+  before?: string;
   module?: AuditModule | "";
   action?: AuditAction | "";
   userId?: number | null;
   search?: string;
+}
+
+/** A time sent by the page, or undefined when it's missing or not a time. */
+export function asTime(v: string | null): string | undefined {
+  return v && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : undefined;
 }
 
 function buildWhere(filters: AuditFilters, extra?: { cursor?: string | null }) {
@@ -114,8 +120,8 @@ function buildWhere(filters: AuditFilters, extra?: { cursor?: string | null }) {
     conditions.push(build(params.length));
   }
 
-  if (filters.from) add((i) => `timestamp >= $${i}::date`, filters.from);
-  if (filters.to) add((i) => `timestamp < ($${i}::date + INTERVAL '1 day')`, filters.to);
+  if (filters.from) add((i) => `timestamp >= $${i}::timestamptz`, filters.from);
+  if (filters.before) add((i) => `timestamp < $${i}::timestamptz`, filters.before);
   if (filters.module) add((i) => `module = $${i}`, filters.module);
   if (filters.action) add((i) => `action = $${i}`, filters.action);
   if (filters.userId) add((i) => `user_id = $${i}`, filters.userId);
@@ -168,10 +174,11 @@ export interface AuditStats {
   modulesActiveThisWeek: number;
 }
 
-export async function getAuditStats(role: Role): Promise<AuditStats> {
+/** `todayStart` is when today began on the user's clock. */
+export async function getAuditStats(role: Role, todayStart = new Date(new Date().setUTCHours(0, 0, 0, 0)).toISOString()): Promise<AuditStats> {
   if (!can(role, "viewAuditLog")) throw new Error("Forbidden");
   const [totalRow] = await sql`SELECT count(*) AS n FROM audit_logs`;
-  const [todayRow] = await sql`SELECT count(*) AS n FROM audit_logs WHERE timestamp >= date_trunc('day', now())`;
+  const [todayRow] = await sql`SELECT count(*) AS n FROM audit_logs WHERE timestamp >= ${todayStart}::timestamptz`;
   const [weekRow] = await sql`SELECT count(*) AS n FROM audit_logs WHERE timestamp >= now() - INTERVAL '7 days'`;
   const [modulesRow] = await sql`SELECT count(DISTINCT module) AS n FROM audit_logs WHERE timestamp >= now() - INTERVAL '7 days'`;
   return {

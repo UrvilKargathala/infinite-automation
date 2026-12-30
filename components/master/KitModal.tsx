@@ -10,9 +10,13 @@ import { useProductStore } from "@/lib/store/useProductStore";
 import { useCurrency } from "@/lib/hooks/useCurrency";
 import { useKitActions } from "@/lib/hooks/useKits";
 import { kitPricing } from "@/lib/utils/kits";
+import { sameValue } from "@/lib/utils/changes";
 import type { Kit, KitInput } from "@/types";
 
 const EMPTY: KitInput = { sku: "", name: "", description: "", status: "Active", discountPct: 0, items: [] };
+
+const formOf = (kit: Kit | null): KitInput =>
+  kit ? { sku: kit.sku, name: kit.name, description: kit.description, status: kit.status, discountPct: kit.discountPct, items: kit.items } : EMPTY;
 
 /** Create / edit a kit: details, components, and the price it works out to in the user's currency. */
 export function KitModal({ open, onClose, kit }: { open: boolean; onClose: () => void; kit: Kit | null }) {
@@ -25,7 +29,7 @@ export function KitModal({ open, onClose, kit }: { open: boolean; onClose: () =>
 
   useEffect(() => {
     if (!open) return;
-    setF(kit ? { sku: kit.sku, name: kit.name, description: kit.description, status: kit.status, discountPct: kit.discountPct, items: kit.items } : EMPTY);
+    setF(formOf(kit));
   }, [open, kit]);
 
   const pricing = kitPricing(f, byId, currency);
@@ -48,6 +52,7 @@ export function KitModal({ open, onClose, kit }: { open: boolean; onClose: () =>
       onClose={onClose}
       title={kit ? `Edit kit · ${kit.sku}` : "New kit"}
       maxWidth="max-w-3xl"
+      dirty={!sameValue(f, formOf(kit))}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sql } from "@/lib/db";
+import { sql, withTransaction } from "@/lib/db";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction, diffFields } from "@/lib/api/audit";
@@ -28,7 +28,8 @@ function toProduct(row: Record<string, unknown>, priceRows: Record<string, unkno
   };
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "editProducts")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -50,26 +51,26 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 
   const merged = { ...before, ...body };
-  const rows = await sql`
-    UPDATE products SET name = ${merged.name}, sku = ${merged.sku}, brand = ${merged.brand},
-      category = ${merged.category}, hsn = ${merged.hsn}, description = ${merged.description},
-      price = ${merged.prices?.INR ?? merged.price}, status = ${merged.status}
-    WHERE id = ${id}
-    RETURNING *
-  `;
-
-  if (body.prices) {
-    for (const [currency, price] of Object.entries(body.prices)) {
-      if (price != null) {
-        await sql`INSERT INTO product_prices (product_id, currency, price) VALUES (${id}, ${currency}, ${price}) ON CONFLICT (product_id, currency) DO UPDATE SET price = ${price}`;
-      } else {
-        await sql`DELETE FROM product_prices WHERE product_id = ${id} AND currency = ${currency}`;
-      }
+  // `prices` is the product's whole price list, so a currency that isn't in it was removed. The old single price is the
+  // INR one: it has to go with it, or it would show up again as the INR price.
+  const prices = body.prices && Object.entries(body.prices).filter(([, price]) => price != null);
+  const inr = body.prices ? body.prices.INR ?? null : merged.price;
+  const updated = await withTransaction(async (db) => {
+    const [row] = (await db.query(
+      `UPDATE products SET name = $2, sku = $3, brand = $4, category = $5, hsn = $6, description = $7, price = $8, status = $9
+       WHERE id = $1 RETURNING *`,
+      [id, merged.name, merged.sku, merged.brand, merged.category, merged.hsn, merged.description, inr, merged.status],
+    )).rows;
+    if (prices) {
+      await db.query(`DELETE FROM product_prices WHERE product_id = $1 AND currency <> ALL($2::text[])`, [id, prices.map(([c]) => c)]);
+      await db.query(
+        `INSERT INTO product_prices (product_id, currency, price) SELECT $1, unnest($2::text[]), unnest($3::numeric[])
+         ON CONFLICT (product_id, currency) DO UPDATE SET price = EXCLUDED.price`,
+        [id, prices.map(([c]) => c), prices.map(([, price]) => price)],
+      );
     }
-  }
-
-  const updatedPrices = await sql`SELECT * FROM product_prices WHERE product_id = ${id}`;
-  const updated = toProduct(rows[0], updatedPrices);
+    return toProduct(row, (await db.query(`SELECT * FROM product_prices WHERE product_id = $1`, [id])).rows);
+  });
 
   const { id: _bid, ...beforeFields } = before;
   const { id: _aid, ...afterFields } = updated;
@@ -96,9 +97,11 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
 /**
  * What still uses a product and so keeps it from being deleted, naming each kit, purchase order and order, with how
- * to free it where that's possible. Null when it can go. Stock and stock history alone never block a delete.
+ * to free it where that's possible. Null when it can go. Units in stock block it; stock history alone doesn't.
  */
 async function whyKept(id: number): Promise<string | null> {
+  const [product] = await sql`SELECT physical_stock FROM products WHERE id = ${id}`;
+  const units = Number(product?.physical_stock ?? 0);
   const kits = await sql`SELECT k.name FROM kit_items ki JOIN kits k ON k.id = ki.kit_id WHERE ki.product_id = ${id} ORDER BY k.name`;
   const pos = await sql`
     SELECT v.number, v.status,
@@ -107,6 +110,7 @@ async function whyKept(id: number): Promise<string | null> {
   const orders = await sql`
     SELECT p.customer_name, p.stage FROM inventory_allocations a JOIN projects p ON p.id = a.project_id WHERE a.product_id = ${id} ORDER BY p.id`;
   const reasons = [
+    ...(units > 0 ? [`It still has ${plural(units, "unit")} in stock. Set its stock to 0 in Procurement first.`] : []),
     ...kits.map((k) => `It's in the kit "${k.name}". Remove it from that kit first.`),
     ...pos.map((v) => `It's on purchase order ${v.number} (${v.status}). ${v.removable ? "Delete that purchase order first." : "That is kept as a record."}`),
     ...orders.map((o) => `It's in the order for ${o.customer_name} (${o.stage}). ${o.stage === "Cancelled" ? "Delete that CRM record first." : "That is kept as a record."}`),
@@ -114,7 +118,8 @@ async function whyKept(id: number): Promise<string | null> {
   return reasons.length > 0 ? reasons.join("\n") : null;
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "editProducts")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -123,9 +128,12 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   const blocked = await whyKept(id);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
   const existing = await sql`SELECT * FROM products WHERE id = ${id}`;
+  if (existing.length === 0) return NextResponse.json({ error: "This product no longer exists" }, { status: 404 });
   const existingPrices = await sql`SELECT * FROM product_prices WHERE product_id = ${id}`;
   try {
-    await sql`DELETE FROM products WHERE id = ${id}`;
+    // Its stock history goes with it, but a product with units on the shelf stays: they may have arrived since the check.
+    const gone = await sql`DELETE FROM products WHERE id = ${id} AND physical_stock = 0 RETURNING id`;
+    if (gone.length === 0) return NextResponse.json({ error: (await whyKept(id)) ?? "This product no longer exists" }, { status: 409 });
   } catch (err) {
     // 23503 / 23001 = foreign key (ON DELETE RESTRICT reports as 23001): something started using it since the check above.
     const code = (err as { code?: string }).code;
@@ -135,19 +143,16 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     throw err;
   }
 
-  if (existing.length > 0) {
-    const deleted = toProduct(existing[0], existingPrices);
-    const units = Number(existing[0].physical_stock ?? 0);
-    await logAction({
-      module: "Master",
-      action: "delete",
-      entityType: "product",
-      entityId: deleted.id,
-      entityName: deleted.name,
-      summary: `Deleted product ${deleted.name} (SKU: ${deleted.sku})` + (units > 0 ? ` with ${plural(units, "unit")} in stock` : ""),
-      changes: { before: { ...deleted } },
-    });
-  }
+  const deleted = toProduct(existing[0], existingPrices);
+  await logAction({
+    module: "Master",
+    action: "delete",
+    entityType: "product",
+    entityId: deleted.id,
+    entityName: deleted.name,
+    summary: `Deleted product ${deleted.name} (SKU: ${deleted.sku})`,
+    changes: { before: { ...deleted } },
+  });
 
   return NextResponse.json({ ok: true });
 }

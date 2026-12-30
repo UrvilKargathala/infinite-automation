@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { FormTouchedContext } from "./formTouched";
 import { useAnchoredPopover } from "./useAnchoredPopover";
 import {
   WEEKDAYS, addDays, addMonths, formatDisplayDate, formatMonth, monthGrid, parseISODate, sameDay, startOfWeek, toISODate, today,
@@ -31,6 +32,7 @@ export function DatePicker({ value, onChange, label, disabled, placeholder = "Se
   const [view, setView] = useState<Date>(() => selected ?? today());
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const markTouched = useContext(FormTouchedContext);
   const close = useCallback(() => setOpen(false), []);
   const pos = useAnchoredPopover(open, close, triggerRef, popRef, { minWidth: 288, needHeight: 360, maxHeight: 420 });
 
@@ -50,7 +52,7 @@ export function DatePicker({ value, onChange, label, disabled, placeholder = "Se
   function pick(iso: string) {
     setOpen(false);
     triggerRef.current?.focus();
-    if (iso !== value) onChange({ target: { value: iso } });
+    if (iso !== value) { markTouched(); onChange({ target: { value: iso } }); }
   }
 
   function onKeyDown(e: React.KeyboardEvent) {

@@ -14,30 +14,17 @@ import { ProductModal } from "@/components/master/ProductModal";
 import { useStock } from "@/lib/hooks/useStock";
 import { TablePageSkeleton } from "@/components/ui/TablePageSkeleton";
 import type { Product } from "@/types";
-import { CURRENCY_CODES, priceIn, type CurrencyCode } from "@/lib/utils/currency";
+import { CURRENCY_CODES, priceIn } from "@/lib/utils/currency";
 import { useCurrency } from "@/lib/hooks/useCurrency";
 import { repeatedSkus } from "@/lib/utils/productRules";
+import { parseProducts } from "@/lib/utils/productExcel";
+import { plural } from "@/lib/utils/plural";
+import { showImportProblems } from "@/components/ui/ImportProblems";
 import * as XLSX from "xlsx";
 import { ProductFilterChips, type PriceFilter } from "@/components/master/ProductFilterChips";
 import { MasterTabs } from "@/components/master/MasterTabs";
 import { StatCard } from "@/components/ui/StatCard";
 import { CountUp } from "@/components/ui/CountUp";
-
-function normalizeBrand(raw: string): string {
-  let v = raw.trim();
-  if (v.toLowerCase().startsWith("unifi ")) v = v.slice(6).trim();
-  v = v.replace(/Alarams/g, "Alarms");
-  return v;
-}
-
-function normalizeCategory(raw: string): string {
-  let v = raw.trim();
-  v = v.replace(/Garrage/g, "Garage");
-  v = v.replace(/Contoller/g, "Controller");
-  v = v.replace(/Conroller/g, "Controller");
-  v = v.replace(/Alarams/g, "Alarms");
-  return v;
-}
 
 export default function MasterPage() {
   const { products, brands, categoriesByBrand, bulkAdd, fetchAll, loaded } = useProductStore();
@@ -98,70 +85,27 @@ export default function MasterPage() {
     setModalOpen(true);
   }
 
-  function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const wb = XLSX.read(evt.target?.result, { type: "array" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws);
-
-      function col(row: Record<string, unknown>, ...keys: string[]): string {
-        for (const k of keys) {
-          for (const rk of Object.keys(row)) {
-            if (rk.trim().toLowerCase() === k.toLowerCase()) return String(row[rk] ?? "").trim();
-          }
-        }
-        return "";
-      }
-
-      const items = rows
-        .map((row) => {
-          const name = col(row, "Product Name");
-          const brandRaw = col(row, "Product Group/Brand", "Brand");
-          if (!name || !brandRaw) return null;
-          const category = normalizeCategory(col(row, "Product Category", "Product Category "));
-          const prices: Partial<Record<CurrencyCode, number>> = {};
-          for (const c of CURRENCY_CODES) {
-            const v = col(row, `Price (${c})`, `Price ( ${c} )`);
-            const n = v ? Number(v) : NaN;
-            if (!isNaN(n) && v) prices[c] = n;
-          }
-          const wholeOrZero = (v: string) => (/^\d+$/.test(v) ? Number(v) : 0);
-          const legacyPrice = col(row, "Price ( INR )", "Price (INR)", "Price");
-          const legacyNum = legacyPrice ? Number(legacyPrice) : NaN;
-          if (!isNaN(legacyNum) && legacyPrice && !prices.INR) prices.INR = legacyNum;
-          return {
-            name,
-            sku: col(row, "SKU"),
-            brand: normalizeBrand(brandRaw),
-            category,
-            hsn: col(row, "Hsn Code", "HSN Code"),
-            description: col(row, "Description"),
-            price: prices.INR ?? null,
-            prices,
-            status: "Active" as const,
-            physicalStock: wholeOrZero(col(row, "Physical Stock", "Stock")),
-            minBuffer: wholeOrZero(col(row, "Min Buffer")),
-          };
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null);
-
-      if (items.length === 0) {
-        toast.error("No valid products found in file");
-      } else {
-        const repeated = repeatedSkus(items, products);
-        bulkAdd(items, file.name).then(() => {
-          toast.success(`${items.length} products imported`);
-          if (repeated.length) toast.warning(`Some products now share a SKU: ${repeated.slice(0, 5).join(", ")}${repeated.length > 5 ? ` and ${repeated.length - 5} more` : ""}`);
-        }).catch(() => {
-          // error toast already shown by the store
-        });
-      }
-    };
-    reader.readAsArrayBuffer(file);
     e.target.value = "";
+    if (!file) return;
+    let parsed: ReturnType<typeof parseProducts>;
+    try {
+      parsed = parseProducts(await file.arrayBuffer());
+    } catch {
+      return toast.error("Couldn't read this file. Save it as an Excel or CSV file and try again.");
+    }
+    const { items, problems } = parsed;
+    if (problems.length > 0) return void showImportProblems(problems);
+    if (items.length === 0) return toast.error("No products found (the sheet needs Product Name and Brand columns)");
+    const repeated = repeatedSkus(items, products);
+    try {
+      await bulkAdd(items, file.name);
+    } catch {
+      return; // error toast already shown by the store
+    }
+    toast.success(`${plural(items.length, "product")} imported`);
+    if (repeated.length) toast.warning(`Some products now share a SKU: ${repeated.slice(0, 5).join(", ")}${repeated.length > 5 ? ` and ${repeated.length - 5} more` : ""}`);
   }
 
   function handleExport() {

@@ -7,7 +7,8 @@ import type { ArchitectInput } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   const id = Number(params.id);
   const existing = await sql`SELECT * FROM architects WHERE id = ${id}`;
@@ -38,7 +39,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json(updated);
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   const id = Number(params.id);
   const existing = await sql`SELECT * FROM architects WHERE id = ${id}`;

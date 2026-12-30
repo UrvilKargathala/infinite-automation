@@ -1,7 +1,9 @@
 import type { PoolClient } from "@neondatabase/serverless";
 import { sql } from "@/lib/db";
-import type { Quote, Section, QuoteItem, QuoteKitComponent } from "@/types";
-import type { CurrencyCode } from "@/lib/utils/currency";
+import type { LogActionInput } from "@/lib/api/audit";
+import type { Quote, Section, QuoteItem, QuoteKitComponent, Role } from "@/types";
+import { formatCurrency, type CurrencyCode } from "@/lib/utils/currency";
+import { calcQuoteTotal } from "@/lib/utils/quote";
 
 export async function assembleQuotes(quoteRows: Record<string, unknown>[]): Promise<Quote[]> {
   if (quoteRows.length === 0) return [];
@@ -81,4 +83,44 @@ export async function replaceQuoteSections(db: PoolClient, quoteId: number, sect
             name text, category text, brand text, description text, qty int, price numeric, discount numeric, position int)`,
     [quoteId, JSON.stringify(sectionRows), JSON.stringify(itemRows)],
   );
+}
+
+/** Adds one quote with its sections and returns its row. `year` goes in its number. Run it inside a transaction. */
+export async function insertQuote(db: PoolClient, q: Omit<Quote, "id" | "number">, year: number): Promise<Record<string, unknown>> {
+  // Next number = the year's highest + 1. Counting rows would reuse a number once an older quote is deleted.
+  const [row] = (await db.query(
+    `INSERT INTO quotes (number, customer_id, client, date, valid_until, status, currency)
+     SELECT $1::text || lpad(n::text, GREATEST(3, length(n::text)), '0'), $2, $3, $4, $5, $6, $7
+       FROM (SELECT COALESCE(MAX(substring(number FROM '[0-9]+$')::int), 0) + 1 AS n FROM quotes WHERE starts_with(number, $1::text)) next
+     RETURNING id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency`,
+    [`IA-Q-${year}-`, q.customerId, q.client, q.date, q.validUntil, q.status, q.currency ?? "INR"],
+  )).rows;
+  await replaceQuoteSections(db, row.id as number, q.sections);
+  return row;
+}
+
+/** Runs `save` again when two people creating a quote at the same moment get the same number; the second takes the next. */
+export async function retryOnSameNumber<T>(save: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await save();
+    } catch (err) {
+      if ((err as { constraint?: string }).constraint !== "quotes_number_key" || attempt === 5) throw err;
+    }
+  }
+}
+
+export function quoteCreatedEntry(q: Quote, actor: { id: number; fullName: string; role: Role }): LogActionInput {
+  const itemCount = q.sections.reduce((n, s) => n + s.items.length, 0);
+  const { grandTotal } = calcQuoteTotal(q);
+  return {
+    module: "Quote",
+    action: "create",
+    entityType: "quote",
+    entityId: q.id,
+    entityName: q.number,
+    summary: `Created quote ${q.number} for ${q.client} — ${q.sections.length} sections, ${itemCount} items, total ${formatCurrency(grandTotal, q.currency)}`,
+    changes: { after: { number: q.number, client: q.client, date: q.date, validUntil: q.validUntil, status: q.status, sectionCount: q.sections.length, itemCount, grandTotal } },
+    actor,
+  };
 }

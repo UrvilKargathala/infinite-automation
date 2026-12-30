@@ -11,8 +11,8 @@ export type PopoverPos = { left: number; top: number; width: number; maxHeight: 
 export function useAnchoredPopover(
   open: boolean,
   close: () => void,
-  triggerRef: React.RefObject<HTMLElement>,
-  popRef: React.RefObject<HTMLElement>,
+  triggerRef: React.RefObject<HTMLElement | null>,
+  popRef: React.RefObject<HTMLElement | null>,
   { minWidth = 180, needHeight = 220, maxHeight = 300 }: { minWidth?: number; needHeight?: number; maxHeight?: number } = {}
 ): PopoverPos | null {
   const [pos, setPos] = useState<PopoverPos | null>(null);

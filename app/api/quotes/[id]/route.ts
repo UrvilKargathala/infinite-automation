@@ -10,7 +10,8 @@ import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction, logActions, diffFields, type LogActionInput } from "@/lib/api/audit";
 import { notifyQuoteStatus } from "@/lib/api/notifications";
-import { calcQuoteTotal, EMPTY_QUOTE_MESSAGE, hasItems } from "@/lib/utils/quote";
+import { calcQuoteTotal, quoteProblem } from "@/lib/utils/quote";
+import { changedByOthers, changedByOthersMessage, OLD_PAGE_MESSAGE } from "@/lib/utils/changes";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { Quote, Section } from "@/types";
 
@@ -40,30 +41,38 @@ function describeSectionChanges(before: Section[], after: Section[]): string[] {
   return lines;
 }
 
+const QUOTE_COLUMNS = `id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency`;
+
 /**
- * Saves a quote. Moving it to Accepted takes its products out of stock; moving it off Accepted puts them back.
+ * Saves the fields sent, and only if the quote is still as it was when the user opened it (`base`), so an old tab can't
+ * write its copy over someone else's work. Moving it to Accepted takes its products out of stock; moving it off Accepted puts them back.
  * While it is accepted on a CRM record its products and quantities are locked, so stock always matches the quote.
  */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const id = Number(params.id);
-  const [me, existing, stages] = await Promise.all([
-    getCurrentAppUser(),
-    sql`SELECT id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency FROM quotes WHERE id = ${id}`,
-    listStages(),
-  ]);
+  const [me, stages] = await Promise.all([getCurrentAppUser(), listStages()]);
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const body = (await req.json()) as Partial<Quote>;
-  if (existing.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (body.sections && !hasItems(body.sections)) return NextResponse.json({ error: EMPTY_QUOTE_MESSAGE }, { status: 400 });
-  const [current] = await assembleQuotes(existing);
-  const merged = { ...current, ...body };
+  const { base, ...body } = (await req.json()) as Partial<Quote> & { base?: Partial<Quote> };
+  if (!base) return NextResponse.json({ error: OLD_PAGE_MESSAGE }, { status: 409 });
+  const problem = quoteProblem(body);
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   let saved;
   try {
     saved = await withTransaction(async (db) => {
-      const [locked] = (await db.query(`SELECT status FROM quotes WHERE id = $1 FOR UPDATE`, [id])).rows;
-      if (!locked) throw new HttpError(404, "Not found");
-      if (locked.status !== current.status) throw new HttpError(409, "Someone else just changed this quote. Reload the page and try again.");
+      // Every save locks the quote's row first, so what is read here can't change until this one is done.
+      const locked = (await db.query(`SELECT ${QUOTE_COLUMNS} FROM quotes WHERE id = $1 FOR UPDATE`, [id])).rows;
+      if (locked.length === 0) throw new HttpError(404, "This quote no longer exists");
+      const [current] = await assembleQuotes(locked);
+      if (changedByOthers(base, current, body)) throw new HttpError(409, changedByOthersMessage("quote"), true);
+      const merged = { ...current, ...body };
+      if (merged.customerId !== current.customerId) {
+        const [other] = (await db.query(
+          `SELECT customer_name FROM projects WHERE quote_id = $1 AND stage <> 'Cancelled' AND customer_id IS DISTINCT FROM $2 LIMIT 1`, [id, merged.customerId],
+        )).rows;
+        if (other) throw new HttpError(409, `This quote is linked to the CRM record "${other.customer_name}". Unlink it there before changing the client.`);
+      }
       const [record] = (await db.query(
         `SELECT id, customer_name, stage FROM projects WHERE quote_id = $1 AND confirmed_at IS NOT NULL AND stage <> 'Cancelled' LIMIT 1`, [id],
       )).rows;
@@ -85,18 +94,18 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
       const quoteRows = (await db.query(
         `UPDATE quotes SET customer_id = $2, client = $3, date = $4, valid_until = $5, status = $6, currency = $7 WHERE id = $1
-         RETURNING id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency`,
+         RETURNING ${QUOTE_COLUMNS}`,
         [id, merged.customerId, merged.client, merged.date, merged.validUntil, merged.status, merged.currency ?? "INR"],
       )).rows;
       if (body.sections) await replaceQuoteSections(db, id, body.sections);
       const deal = merged.status === "Accepted" && current.status !== "Accepted" ? await acceptDeal(db, id, me) : null;
-      return { quoteRows, deal, returned };
+      return { current, quoteRows, deal, returned };
     });
   } catch (err) {
-    if (err instanceof HttpError) return NextResponse.json({ error: err.message }, { status: err.status });
+    if (err instanceof HttpError) return NextResponse.json({ error: err.message, conflict: err.conflict }, { status: err.status });
     throw err;
   }
-  const { quoteRows, deal, returned } = saved;
+  const { current, quoteRows, deal, returned } = saved;
 
   const [assembled] = await assembleQuotes(quoteRows);
   const entries: LogActionInput[] = [];
@@ -154,7 +163,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json({ ...assembled, ...(stock ? { stock } : {}) });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "deleteQuote")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

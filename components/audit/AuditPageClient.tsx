@@ -22,6 +22,7 @@ import { moduleColors, actionMeta, formatShortTimestamp, formatFullTimestamp } f
 import type { AuditLog, AuditModule, AuditAction } from "@/types";
 import type { AuditStats } from "@/lib/api/audit";
 import { Select } from "@/components/ui/Select";
+import { addDays, parseISODate, toISODate, today } from "@/components/ui/calendar";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { StatCard } from "@/components/ui/StatCard";
 
@@ -35,6 +36,7 @@ const ENTITY_LINKS: Record<string, string> = {
   user: "/users",
   project: "/crm",
   complaint: "/complaints",
+  task: "/tasks",
   customer: "/customers",
   kit: "/master/kits",
   architect: "/customers/architects",
@@ -50,15 +52,19 @@ interface Filters {
 }
 
 function defaultFilters(): Filters {
-  const to = new Date().toISOString().slice(0, 10);
-  const from = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
-  return { from, to, module: "", action: "", userId: "", search: "" };
+  return { from: toISODate(addDays(today(), -6)), to: toISODate(today()), module: "", action: "", userId: "", search: "" };
+}
+
+/** The moment a day starts on the user's own clock (`next` = days later), which is the clock the log is shown in. */
+function dayStart(iso: string, next = 0): string {
+  const d = parseISODate(iso);
+  return d ? addDays(d, next).toISOString() : "";
 }
 
 function buildParams(filters: Filters, extra?: Record<string, string>): URLSearchParams {
   const p = new URLSearchParams();
-  if (filters.from) p.set("from", filters.from);
-  if (filters.to) p.set("to", filters.to);
+  if (filters.from) p.set("from", dayStart(filters.from));
+  if (filters.to) p.set("before", dayStart(filters.to, 1));
   if (filters.module) p.set("module", filters.module);
   if (filters.action) p.set("action", filters.action);
   if (filters.userId) p.set("userId", filters.userId);
@@ -75,7 +81,7 @@ async function fetchAuditPage(filters: Filters, cursor: string | null): Promise<
 }
 
 async function fetchStats(): Promise<AuditStats> {
-  const res = await fetch("/api/audit/stats");
+  const res = await fetch(`/api/audit/stats?today=${encodeURIComponent(today().toISOString())}`);
   if (!res.ok) throw new Error("Failed to load stats");
   return res.json();
 }
@@ -129,7 +135,7 @@ export function AuditPageClient() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `audit_log_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `audit_log_${toISODate(new Date())}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success(`Exported ${allRows.length} audit log entries`);

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { sql } from "@/lib/db";
+import { sql, withTransaction, HttpError } from "@/lib/db";
 import { ensureArchitect } from "@/lib/architectsDb";
 import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { logAction, diffFields } from "@/lib/api/audit";
 import { toCustomer } from "@/lib/customersDb";
 import { contactErrors, customerFullName } from "@/lib/utils/customer";
+import { changedByOthers, changedByOthersMessage, OLD_PAGE_MESSAGE } from "@/lib/utils/changes";
 import type { Customer, CustomerInput } from "@/types";
 
 const pickAudited = (c: Customer) => ({
@@ -12,10 +13,11 @@ const pickAudited = (c: Customer) => ({
   address: c.address, city: c.city, state: c.state, postcode: c.postcode, birthday: c.birthday, notes: c.notes,
 });
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const id = Number(params.id);
   const rows = await sql`SELECT * FROM customers WHERE id = ${id}`;
-  if (rows.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (rows.length === 0) return NextResponse.json({ error: "This customer no longer exists" }, { status: 404 });
 
   const [tickets, projects, quotes] = await Promise.all([
     sql`SELECT id, subject, status, priority FROM tickets WHERE customer_id = ${id} ORDER BY id DESC`,
@@ -31,35 +33,51 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   });
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+/** Saves the fields sent, and only if they still have the values the user started from (`base`). */
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const id = Number(params.id);
-  const body = (await req.json()) as Partial<CustomerInput>;
+  const { base, ...body } = (await req.json()) as Partial<CustomerInput> & { base?: Partial<Customer> };
+  const me = await getCurrentAppUser();
+  if (!base) return NextResponse.json({ error: OLD_PAGE_MESSAGE }, { status: 409 });
 
-  const [me, existing] = await Promise.all([getCurrentAppUser(), sql`SELECT * FROM customers WHERE id = ${id}`]);
-  if (existing.length === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const current = toCustomer(existing[0]);
-  const merged = { ...current, ...body };
-  // The display name follows first name + surname; a bare `name` patch (older callers) sets the first name.
-  if (body.firstName === undefined && body.surname === undefined && body.name !== undefined) {
-    merged.firstName = body.name;
-    merged.surname = "";
+  let saved;
+  try {
+    saved = await withTransaction(async (db) => {
+      const [locked] = (await db.query(`SELECT * FROM customers WHERE id = $1 FOR NO KEY UPDATE`, [id])).rows;
+      if (!locked) throw new HttpError(404, "This customer no longer exists");
+      const current = toCustomer(locked);
+      if (changedByOthers(base, current, body)) throw new HttpError(409, changedByOthersMessage("customer"), true);
+      const merged = { ...current, ...body };
+      // The display name follows first name + surname; a bare `name` patch (older callers) sets the first name.
+      if (body.firstName === undefined && body.surname === undefined && body.name !== undefined) {
+        merged.firstName = body.name;
+        merged.surname = "";
+      }
+      merged.name = customerFullName(merged.firstName, merged.surname);
+      if (!merged.name) throw new HttpError(400, "Name is required");
+      const bad = contactErrors(merged, current);
+      if (bad.phone || bad.email) throw new HttpError(400, (bad.phone ?? bad.email) as string);
+
+      const [row] = (await db.query(
+        `UPDATE customers SET name = $2, prefix = $3, first_name = $4, surname = $5, segment = $6, contact_name = $7, email = $8, phone = $9,
+           architect = $10, gst_no = $11, address = $12, city = $13, state = $14, postcode = $15, birthday = $16, notes = $17
+         WHERE id = $1 RETURNING *`,
+        [id, merged.name, merged.prefix, merged.firstName.trim(), merged.surname.trim(), merged.segment, merged.contactName, merged.email, merged.phone,
+          merged.architect, merged.gstNo, merged.address, merged.city, merged.state, merged.postcode, merged.birthday, merged.notes],
+      )).rows;
+      // CRM records keep a copy of the customer's name for their card, so it follows the customer.
+      await db.query(`UPDATE projects SET customer_name = $2 WHERE customer_id = $1 AND customer_name <> $2`, [id, merged.name]);
+      return { current, updated: toCustomer(row) };
+    });
+  } catch (err) {
+    if (err instanceof HttpError) return NextResponse.json({ error: err.message, conflict: err.conflict }, { status: err.status });
+    throw err;
   }
-  merged.name = customerFullName(merged.firstName, merged.surname);
-  if (!merged.name) return NextResponse.json({ error: "Name is required" }, { status: 400 });
-  const bad = contactErrors(merged, current);
-  if (bad.phone || bad.email) return NextResponse.json({ error: bad.phone ?? bad.email }, { status: 400 });
-
-  const rows = await sql`
-    UPDATE customers SET name = ${merged.name}, prefix = ${merged.prefix}, first_name = ${merged.firstName.trim()},
-      surname = ${merged.surname.trim()}, segment = ${merged.segment}, contact_name = ${merged.contactName},
-      email = ${merged.email}, phone = ${merged.phone}, architect = ${merged.architect}, gst_no = ${merged.gstNo},
-      address = ${merged.address}, city = ${merged.city}, state = ${merged.state}, postcode = ${merged.postcode},
-      birthday = ${merged.birthday}, notes = ${merged.notes}
-    WHERE id = ${id}
-    RETURNING *
-  `;
-  const updated = toCustomer(rows[0]);
-  const after: Promise<void>[] = [ensureArchitect(updated.architect, `customer ${updated.name}`)];
+  const { current, updated } = saved;
+  const after: Promise<void>[] = [];
+  // Only a newly chosen architect joins the directory. Otherwise any save would bring back one that was renamed or deleted.
+  if (updated.architect !== current.architect) after.push(ensureArchitect(updated.architect, `customer ${updated.name}`));
 
   if (me) {
     const changes = diffFields(
@@ -84,7 +102,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json(updated);
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number(params.id);

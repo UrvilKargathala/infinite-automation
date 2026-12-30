@@ -1,7 +1,7 @@
 "use client";
 
-import { confirmDialog } from "@/components/ui/ConfirmDialog";
-import { useEffect, useState } from "react";
+import { confirmDialog, confirmDiscard } from "@/components/ui/ConfirmDialog";
+import { useCallback, useEffect, useState } from "react";
 import { Ban, CheckCircle2, MapPin, Pencil, Phone, RotateCcw, Trash2, X } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -31,13 +31,19 @@ export function ComplaintPanel({ complaint, onClose, onEdit }: { complaint: Comp
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
 
+  // A half-written note isn't thrown away by a stray click or Escape.
+  const typed = Boolean(note.trim() || reason.trim());
+  const requestClose = useCallback(async () => {
+    if (!typed || (await confirmDiscard())) onClose();
+  }, [typed, onClose]);
+
   useEffect(() => { setNote(""); setReason(""); setCancelling(false); }, [complaint?.id, complaint?.status]);
   useEffect(() => {
     if (!complaint) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") requestClose(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [complaint, onClose]);
+  }, [complaint, requestClose]);
 
   if (!complaint || !me) return null;
   const isAdmin = can(me.role, "manageComplaints");
@@ -47,7 +53,7 @@ export function ComplaintPanel({ complaint, onClose, onEdit }: { complaint: Comp
   const iconBtn = "w-9 h-9 rounded-full flex items-center justify-center text-text-secondary hover:bg-[#F3F5F7] hover:text-text-primary transition-colors";
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm" onClick={requestClose}>
       <div className="bg-white w-full sm:w-[460px] h-full shadow-modal flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 pt-5 pb-4 border-b border-border shrink-0">
           <div className="flex items-start justify-between gap-3">
@@ -71,7 +77,7 @@ export function ComplaintPanel({ complaint, onClose, onEdit }: { complaint: Comp
                   </button>
                 </>
               )}
-              <button onClick={onClose} aria-label="Close" className={iconBtn}><X size={18} /></button>
+              <button onClick={requestClose} aria-label="Close" className={iconBtn}><X size={18} /></button>
             </div>
           </div>
           <div className="mt-2 flex items-center gap-2">

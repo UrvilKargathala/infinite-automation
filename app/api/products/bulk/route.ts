@@ -5,7 +5,7 @@ import { can } from "@/lib/utils/permissions";
 import { logAction } from "@/lib/api/audit";
 import { priceError } from "@/lib/utils/productRules";
 import type { Product } from "@/types";
-import type { CurrencyCode } from "@/lib/utils/currency";
+import { isCurrencyCode, type CurrencyCode } from "@/lib/utils/currency";
 
 export async function POST(req: Request) {
   const me = await getCurrentAppUser();
@@ -16,33 +16,43 @@ export async function POST(req: Request) {
     items: (Omit<Product, "id"> & { prices?: Partial<Record<CurrencyCode, number>>; physicalStock?: number; minBuffer?: number })[];
     filename?: string;
   };
-  // Stock columns are optional in the sheet; anything that isn't a whole number ≥ 0 counts as 0.
-  const whole = (n: unknown) => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
-  const items = body.items;
-  const bad = items.find((p) => priceError({ ...p.prices, INR: p.prices?.INR ?? p.price }));
-  if (bad) return NextResponse.json({ error: `"${bad.name}" has a price below 0. Fix it in the file and import again. Nothing was imported.` }, { status: 400 });
-  let count = 0;
+  const { items } = body;
+  if (!Array.isArray(items) || items.length === 0) return NextResponse.json({ error: "No products to import" }, { status: 400 });
+  const wholeOrEmpty = (n: unknown) => n === undefined || (typeof n === "number" && Number.isInteger(n) && n >= 0);
+  const rows: Record<string, unknown>[] = [];
   for (const p of items) {
-    const rows = await sql`
-      INSERT INTO products (name, sku, brand, category, hsn, description, price, status, physical_stock, min_buffer)
-      VALUES (${p.name}, ${p.sku}, ${p.brand}, ${p.category}, ${p.hsn}, ${p.description}, ${p.prices?.INR ?? p.price}, ${p.status},
-              ${whole(p.physicalStock)}, ${whole(p.minBuffer)})
-      RETURNING id
-    `;
-    const productId = rows[0].id as number;
-    if (whole(p.physicalStock) > 0) {
-      await sql`INSERT INTO stock_movements (product_id, delta, reason, note, user_id)
-                VALUES (${productId}, ${whole(p.physicalStock)}, 'ADJUST', ${`Opening stock from ${body.filename ?? "Excel import"}`}, ${me.id})`;
-    }
-    const prices = p.prices ?? {};
-    if (p.price != null && !prices.INR) prices.INR = p.price;
-    for (const [currency, price] of Object.entries(prices)) {
-      if (price != null) {
-        await sql`INSERT INTO product_prices (product_id, currency, price) VALUES (${productId}, ${currency}, ${price}) ON CONFLICT (product_id, currency) DO UPDATE SET price = ${price}`;
-      }
-    }
-    count++;
+    const prices = Object.fromEntries(Object.entries({ ...p.prices, INR: p.prices?.INR ?? p.price }).filter(([c, v]) => v != null && isCurrencyCode(c)));
+    const problem = !p.name?.trim() ? "a product has no name"
+      : !p.brand?.trim() ? `"${p.name}" has no brand`
+      : priceError(prices) ? `"${p.name}" has a price below 0`
+      : !wholeOrEmpty(p.physicalStock) || !wholeOrEmpty(p.minBuffer) ? `"${p.name}" has a stock figure that isn't a whole number, 0 or more`
+      : p.status !== "Active" && p.status !== "Inactive" ? `"${p.name}" has an unknown status`
+      : null;
+    if (problem) return NextResponse.json({ error: `Nothing was imported: ${problem}. Fix it in the file and import again.` }, { status: 400 });
+    rows.push({
+      name: p.name, sku: p.sku ?? "", brand: p.brand, category: p.category ?? "", hsn: p.hsn ?? "", description: p.description ?? "",
+      status: p.status, physical_stock: p.physicalStock ?? 0, min_buffer: p.minBuffer ?? 0, prices,
+    });
   }
+
+  // One statement for the whole file: every product is added with its prices and opening stock, or none is.
+  await sql.query(
+    `WITH src AS MATERIALIZED (
+       SELECT nextval('products_id_seq')::int AS id, r.*
+         FROM jsonb_to_recordset($1::jsonb) AS r(name text, sku text, brand text, category text, hsn text, description text, status text,
+              physical_stock int, min_buffer int, prices jsonb)
+     ), product AS (
+       INSERT INTO products (id, name, sku, brand, category, hsn, description, price, status, physical_stock, min_buffer)
+       SELECT id, name, sku, brand, category, hsn, description, (prices->>'INR')::numeric, status, physical_stock, min_buffer FROM src
+     ), price AS (
+       INSERT INTO product_prices (product_id, currency, price)
+       SELECT src.id, e.key, e.value::numeric FROM src, jsonb_each_text(src.prices) AS e
+     )
+     INSERT INTO stock_movements (product_id, delta, reason, note, user_id)
+     SELECT id, physical_stock, 'ADJUST', $2, $3::int FROM src WHERE physical_stock > 0`,
+    [JSON.stringify(rows), `Opening stock from ${body.filename ?? "Excel import"}`, me.id],
+  );
+  const count = rows.length;
 
   const brandBreakdown: Record<string, number> = {};
   for (const p of items) {

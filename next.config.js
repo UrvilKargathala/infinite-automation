@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Project rules live in CLAUDE.md, so `next dev` shouldn't generate its own AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // The CRM board moved from /projects to /crm — keep old links and bookmarks working.
   async redirects() {
     return [

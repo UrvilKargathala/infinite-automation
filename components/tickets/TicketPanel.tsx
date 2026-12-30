@@ -14,6 +14,7 @@ import { useChatAttachments } from "@/lib/hooks/useChatAttachments";
 import { TICKET_UNREAD_QUERY_KEY } from "@/lib/hooks/useTicketUnread";
 import { AttachmentList } from "@/components/chat/AttachmentList";
 import { PendingAttachments } from "@/components/chat/PendingAttachments";
+import { withDeleted } from "@/lib/utils/chat";
 import { ChatBackdrop } from "@/components/chat/ChatBackdrop";
 import type { Ticket, TicketMessage, TicketStatus, TicketCategory, TicketPriority, Attachment } from "@/types";
 import { Select } from "@/components/ui/Select";
@@ -157,8 +158,9 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
     },
     onSuccess: (_void, messageId) => {
       queryClient.setQueryData<TicketMessage[]>(["ticket-messages", ticket?.id], (prev = []) =>
-        prev.map((m) => (m.id === messageId ? { ...m, deleted: true, text: "", attachments: [] } : m))
+        withDeleted(prev, messageId)
       );
+      setReplyingTo((cur) => (cur?.id === messageId ? null : cur));
     },
     onError: () => toast.error("You can only delete your own messages"),
   });
@@ -533,7 +535,7 @@ export function TicketPanel({ open, onClose, ticket, tickets, onSave, onDelete }
                               {m.replyToId && (
                                 <div className="mt-1 mb-1 border-l-2 border-brand-blue bg-surface-alt rounded px-2 py-1 max-w-full">
                                   <div className="text-[10px] text-brand-blue">{m.replyToFullName ?? "Unknown"}</div>
-                                  <div className="text-xs text-text-muted truncate">{m.replyToText || "Attachment"}</div>
+                                  <div className="text-xs text-text-muted truncate">{m.replyToDeleted ? <span className="italic">This message was deleted</span> : m.replyToText || "Attachment"}</div>
                                 </div>
                               )}
                               {editingMsgId === m.id ? (

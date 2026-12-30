@@ -21,7 +21,8 @@ const isWhole = (n: unknown): n is number => typeof n === "number" && Number.isI
  * The product row is locked so a count lands on the true current figure, not a stale one. Added units go straight to
  * accepted orders waiting for this product, so the figure returned can be lower than the one counted.
  */
-export async function PATCH(req: Request, { params }: { params: { productId: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ productId: string }> }) {
+  const params = await props.params;
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "editStock")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

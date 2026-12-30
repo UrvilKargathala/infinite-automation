@@ -26,6 +26,8 @@ import { usePipelineStages, STAGES_QUERY_KEY } from "@/lib/hooks/usePipelineStag
 import { CANCELLED, STAGE_INQUIRY } from "@/lib/utils/pipeline";
 import type { PipelineStage, Project, ProjectStage } from "@/types";
 import * as XLSX from "xlsx";
+import { apiSend, errorMessage } from "@/lib/apiSend";
+import { refreshDeals } from "@/lib/refreshDeals";
 import { Select } from "@/components/ui/Select";
 
 export function ProjectsPageClient() {
@@ -62,6 +64,20 @@ export function ProjectsPageClient() {
     window.history.replaceState(null, "", "/crm");
   }, [searchParams]);
 
+  // A record made or assigned since this list loaded isn't in it yet, which is usually the case for a notification.
+  const missingId = loaded && panelOpen && panelProjectId !== null && !panelProject ? panelProjectId : null;
+  useEffect(() => {
+    if (missingId === null) return;
+    let current = true;
+    refreshDeals().then(() => {
+      if (!current || useProjectStore.getState().projects.some((p) => p.id === missingId)) return;
+      setPanelOpen(false);
+      setPanelProjectId(null);
+      toast.error("This CRM record couldn't be opened. It may have been deleted.");
+    });
+    return () => { current = false; };
+  }, [missingId]);
+
   const assignees = useMemo(() => {
     const map = new Map<string, number>();
     projects.forEach((p) => map.set(p.assigned, (map.get(p.assigned) ?? 0) + 1));
@@ -86,9 +102,11 @@ export function ProjectsPageClient() {
 
   async function deleteStage(stage: PipelineStage) {
     if (!(await confirmDialog({ title: `Delete the "${stage.name}" stage?`, message: "This can't be undone.", confirmLabel: "Delete", tone: "danger" }))) return;
-    const res = await fetch(`/api/pipeline-stages/${stage.id}`, { method: "DELETE" });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) return toast.error(body.error ?? "Couldn't delete the stage");
+    try {
+      await apiSend("DELETE", `/api/pipeline-stages/${stage.id}`, undefined, "Couldn't delete the stage");
+    } catch (err) {
+      return toast.error(errorMessage(err));
+    }
     await queryClient.invalidateQueries({ queryKey: STAGES_QUERY_KEY });
     toast.success(`Deleted "${stage.name}" stage`);
   }
@@ -116,7 +134,7 @@ export function ProjectsPageClient() {
     toast.success("Added to CRM");
   }
 
-  async function handlePanelSave(id: number, patch: Partial<Omit<Project, "id">>) {
+  async function handlePanelSave(id: number, patch: Partial<Omit<Project, "id">>, opened: Project) {
     // A stage-only change (the panel's stage dropdown, Cancel) moves the card at once, like dragging does;
     // updateStage reverts and explains if the server refuses.
     const keys = Object.keys(patch);
@@ -125,10 +143,11 @@ export function ProjectsPageClient() {
       return;
     }
     try {
-      await update(id, patch);
+      await update(id, patch, opened);
       toast.success("Saved");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't update the project");
+      toast.error(errorMessage(err));
+      throw err; // the panel keeps its form open
     }
   }
 
@@ -152,7 +171,7 @@ export function ProjectsPageClient() {
   function handleDelete(id: number) {
     remove(id)
       .then(() => toast.success("Removed from CRM"))
-      .catch(() => toast.error("Couldn't delete it. Try again."));
+      .catch((err) => toast.error(errorMessage(err)));
   }
 
   const cancelledCount = projects.filter((p) => p.stage === CANCELLED).length;
