@@ -97,10 +97,12 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
 
 /**
  * What still uses a product and so keeps it from being deleted, naming each kit, purchase order and order, with how
- * to free it where that's possible. Null when it can go. Units in stock block it; stock history alone doesn't.
+ * to free it where that's possible. Null when it can go. Units in stock or any stock history block it, because deleting
+ * a product also deletes its stock movements.
  */
 async function whyKept(id: number): Promise<string | null> {
-  const [product] = await sql`SELECT physical_stock FROM products WHERE id = ${id}`;
+  const [product] = await sql`
+    SELECT physical_stock, EXISTS (SELECT 1 FROM stock_movements m WHERE m.product_id = p.id) AS has_history FROM products p WHERE id = ${id}`;
   const units = Number(product?.physical_stock ?? 0);
   const kits = await sql`SELECT k.name FROM kit_items ki JOIN kits k ON k.id = ki.kit_id WHERE ki.product_id = ${id} ORDER BY k.name`;
   const pos = await sql`
@@ -110,7 +112,8 @@ async function whyKept(id: number): Promise<string | null> {
   const orders = await sql`
     SELECT p.customer_name, p.stage FROM inventory_allocations a JOIN projects p ON p.id = a.project_id WHERE a.product_id = ${id} ORDER BY p.id`;
   const reasons = [
-    ...(units > 0 ? [`It still has ${plural(units, "unit")} in stock. Set its stock to 0 in Procurement first.`] : []),
+    ...(units > 0 ? [`It still has ${plural(units, "unit")} in stock.`] : []),
+    ...(product?.has_history ? ["It has stock history. That is kept as a record."] : []),
     ...kits.map((k) => `It's in the kit "${k.name}". Remove it from that kit first.`),
     ...pos.map((v) => `It's on purchase order ${v.number} (${v.status}). ${v.removable ? "Delete that purchase order first." : "That is kept as a record."}`),
     ...orders.map((o) => `It's in the order for ${o.customer_name} (${o.stage}). ${o.stage === "Cancelled" ? "Delete that CRM record first." : "That is kept as a record."}`),
@@ -131,8 +134,11 @@ export async function DELETE(_req: Request, props: { params: Promise<{ id: strin
   if (existing.length === 0) return NextResponse.json({ error: "This product no longer exists" }, { status: 404 });
   const existingPrices = await sql`SELECT * FROM product_prices WHERE product_id = ${id}`;
   try {
-    // Its stock history goes with it, but a product with units on the shelf stays: they may have arrived since the check.
-    const gone = await sql`DELETE FROM products WHERE id = ${id} AND physical_stock = 0 RETURNING id`;
+    // Checked again in the delete itself: stock may have arrived since the check above.
+    const gone = await sql`
+      DELETE FROM products p WHERE id = ${id} AND physical_stock = 0
+        AND NOT EXISTS (SELECT 1 FROM stock_movements m WHERE m.product_id = p.id)
+      RETURNING id`;
     if (gone.length === 0) return NextResponse.json({ error: (await whyKept(id)) ?? "This product no longer exists" }, { status: 409 });
   } catch (err) {
     // 23503 / 23001 = foreign key (ON DELETE RESTRICT reports as 23001): something started using it since the check above.

@@ -6,8 +6,9 @@ import { useProductStore } from "@/lib/store/useProductStore";
 import type { Product } from "@/types";
 
 /**
- * Deletes a product after warning what goes with it. If a kit, purchase order or order still uses it, says which and
- * offers to archive it instead. Archiving sets it to Inactive: hidden from the product list, new quotes and kits.
+ * Deletes a product after a warning. If it has stock or stock history, or a kit, purchase order or order still uses
+ * it, says so and offers to archive it instead. Archiving sets it to Inactive: hidden from the product list, new
+ * quotes and kits.
  */
 export function useDeleteProduct(): (p: Product) => Promise<void> {
   const remove = useProductStore((s) => s.remove);
@@ -24,7 +25,7 @@ export function useDeleteProduct(): (p: Product) => Promise<void> {
   return async (p) => {
     const ok = await confirmDialog({
       title: `Delete "${p.name}"?`,
-      message: "Its prices and stock history are deleted too. This can't be undone.",
+      message: "Its prices are deleted too. This can't be undone.",
       confirmLabel: "Delete",
       tone: "danger",
     });
