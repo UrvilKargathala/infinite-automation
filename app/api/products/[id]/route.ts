@@ -4,6 +4,7 @@ import { getCurrentAppUser } from "@/lib/currentAppUser";
 import { can } from "@/lib/utils/permissions";
 import { logAction, diffFields } from "@/lib/api/audit";
 import { formatCurrency } from "@/lib/utils/currency";
+import { plural } from "@/lib/utils/plural";
 import { priceError, skuKey, skuTakenMessage } from "@/lib/utils/productRules";
 import type { Product } from "@/types";
 import type { CurrencyCode } from "@/lib/utils/currency";
@@ -93,40 +94,57 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json(updated);
 }
 
+/**
+ * What still uses a product and so keeps it from being deleted, naming each kit, purchase order and order, with how
+ * to free it where that's possible. Null when it can go. Stock and stock history alone never block a delete.
+ */
+async function whyKept(id: number): Promise<string | null> {
+  const kits = await sql`SELECT k.name FROM kit_items ki JOIN kits k ON k.id = ki.kit_id WHERE ki.product_id = ${id} ORDER BY k.name`;
+  const pos = await sql`
+    SELECT v.number, v.status,
+           v.status IN ('Draft', 'Cancelled') AND NOT EXISTS (SELECT 1 FROM vendor_po_items r WHERE r.po_id = v.id AND r.qty_received > 0) AS removable
+      FROM vendor_po_items i JOIN vendor_pos v ON v.id = i.po_id WHERE i.product_id = ${id} ORDER BY v.id`;
+  const orders = await sql`
+    SELECT p.customer_name, p.stage FROM inventory_allocations a JOIN projects p ON p.id = a.project_id WHERE a.product_id = ${id} ORDER BY p.id`;
+  const reasons = [
+    ...kits.map((k) => `It's in the kit "${k.name}". Remove it from that kit first.`),
+    ...pos.map((v) => `It's on purchase order ${v.number} (${v.status}). ${v.removable ? "Delete that purchase order first." : "That is kept as a record."}`),
+    ...orders.map((o) => `It's in the order for ${o.customer_name} (${o.stage}). ${o.stage === "Cancelled" ? "Delete that CRM record first." : "That is kept as a record."}`),
+  ];
+  return reasons.length > 0 ? reasons.join("\n") : null;
+}
+
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   const me = await getCurrentAppUser();
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!can(me.role, "editProducts")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const id = Number(params.id);
-  // A product inside a kit can't go — say which kits, so the user knows where to remove it.
-  const inKits = await sql`SELECT k.name FROM kit_items ki JOIN kits k ON k.id = ki.kit_id WHERE ki.product_id = ${id} ORDER BY k.name`;
-  if (inKits.length) {
-    return NextResponse.json({ error: `This product is part of ${inKits.length === 1 ? "the kit" : "kits"} ${inKits.map((k) => `"${k.name}"`).join(", ")}. Remove it from ${inKits.length === 1 ? "that kit" : "those kits"} first, or set it to Inactive.` }, { status: 409 });
-  }
+  const blocked = await whyKept(id);
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
   const existing = await sql`SELECT * FROM products WHERE id = ${id}`;
   const existingPrices = await sql`SELECT * FROM product_prices WHERE product_id = ${id}`;
   try {
     await sql`DELETE FROM products WHERE id = ${id}`;
   } catch (err) {
-    // 23503 / 23001 = foreign key (ON DELETE RESTRICT reports as 23001): the product is reserved on a confirmed
-    // project, listed on a vendor PO or has stock movements.
+    // 23503 / 23001 = foreign key (ON DELETE RESTRICT reports as 23001): something started using it since the check above.
     const code = (err as { code?: string }).code;
     if (code === "23503" || code === "23001") {
-      return NextResponse.json({ error: "This product has stock, reservations or purchase orders, so it can't be deleted. Set it to Inactive instead." }, { status: 409 });
+      return NextResponse.json({ error: (await whyKept(id)) ?? "Something still uses this product." }, { status: 409 });
     }
     throw err;
   }
 
   if (existing.length > 0) {
     const deleted = toProduct(existing[0], existingPrices);
+    const units = Number(existing[0].physical_stock ?? 0);
     await logAction({
       module: "Master",
       action: "delete",
       entityType: "product",
       entityId: deleted.id,
       entityName: deleted.name,
-      summary: `Deleted product ${deleted.name} (SKU: ${deleted.sku})`,
+      summary: `Deleted product ${deleted.name} (SKU: ${deleted.sku})` + (units > 0 ? ` with ${plural(units, "unit")} in stock` : ""),
       changes: { before: { ...deleted } },
     });
   }

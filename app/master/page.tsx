@@ -1,7 +1,7 @@
 "use client";
 
 import { useOpenParam } from "@/lib/hooks/useOpenParam";
-import { confirmDialog } from "@/components/ui/ConfirmDialog";
+import { useDeleteProduct } from "@/lib/hooks/useDeleteProduct";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Search, Package, CheckCircle, Layers, AlertCircle, Upload, Download, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -18,7 +18,7 @@ import { CURRENCY_CODES, priceIn, type CurrencyCode } from "@/lib/utils/currency
 import { useCurrency } from "@/lib/hooks/useCurrency";
 import { repeatedSkus } from "@/lib/utils/productRules";
 import * as XLSX from "xlsx";
-import { Select } from "@/components/ui/Select";
+import { ProductFilterChips, type PriceFilter } from "@/components/master/ProductFilterChips";
 import { MasterTabs } from "@/components/master/MasterTabs";
 import { StatCard } from "@/components/ui/StatCard";
 import { CountUp } from "@/components/ui/CountUp";
@@ -40,11 +40,12 @@ function normalizeCategory(raw: string): string {
 }
 
 export default function MasterPage() {
-  const { products, brands, categoriesByBrand, remove, bulkAdd, fetchAll, loaded } = useProductStore();
+  const { products, brands, categoriesByBrand, bulkAdd, fetchAll, loaded } = useProductStore();
   const role = useAuthStore((s) => s.user?.role ?? "Purchase");
   const canManage = can(role, "editProducts");
   const canImport = can(role, "excelImport");
   const { byProduct: stock } = useStock();
+  const handleDelete = useDeleteProduct();
   const allBrands = brands();
 
   const loading = !loaded;
@@ -56,7 +57,9 @@ export default function MasterPage() {
   const [brandFilter, setBrandFilter] = useState("");
   const [catFilter, setCatFilter] = useState("");
   const currency = useCurrency();
-  const [priceFilter, setPriceFilter] = useState<"" | "set" | "missing">("");
+  const [priceFilter, setPriceFilter] = useState<PriceFilter>("");
+  // Archived (Inactive) products stay out of the way until asked for.
+  const [statusFilter, setStatusFilter] = useState<"" | Product["status"]>("Active");
   const [modalOpen, setModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -65,6 +68,7 @@ export default function MasterPage() {
 
   const filtered = useMemo(() => {
     let list = [...products].sort((a, b) => b.id - a.id); // newest first, so a just-added product shows on page 1
+    if (statusFilter) list = list.filter((p) => p.status === statusFilter);
     if (brandFilter) list = list.filter((p) => p.brand === brandFilter);
     if (catFilter) list = list.filter((p) => p.category === catFilter);
     if (priceFilter) list = list.filter((p) => (priceIn(p, currency) != null) === (priceFilter === "set"));
@@ -79,7 +83,7 @@ export default function MasterPage() {
       );
     }
     return list;
-  }, [products, brandFilter, catFilter, priceFilter, currency, search]);
+  }, [products, statusFilter, brandFilter, catFilter, priceFilter, currency, search]);
 
   const totalActive = products.filter((p) => p.status === "Active").length;
   const totalBrands = new Set(products.map((p) => p.brand)).size;
@@ -92,14 +96,6 @@ export default function MasterPage() {
   function handleEdit(p: Product) {
     setEditProduct(p);
     setModalOpen(true);
-  }
-
-  async function handleDelete(id: number) {
-    if (await confirmDialog({ title: "Delete this product?", message: "This can't be undone.", confirmLabel: "Delete", tone: "danger" })) {
-      remove(id).then(() => toast.success("Product deleted")).catch(() => {
-        // error toast already shown by the store
-      });
-    }
   }
 
   function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
@@ -202,6 +198,13 @@ export default function MasterPage() {
     }).catch(() => {});
   }
 
+  // Archived = Inactive.
+  const statusChips: { label: string; value: typeof statusFilter; count: number }[] = [
+    { label: "Active", value: "Active", count: totalActive },
+    { label: "Archived", value: "Inactive", count: products.length - totalActive },
+    { label: "All", value: "", count: products.length },
+  ];
+
   const stats = [
     { label: "Total products", value: products.length, icon: Package },
     { label: "Active", value: totalActive, icon: CheckCircle, valueClass: "text-success" },
@@ -230,6 +233,18 @@ export default function MasterPage() {
         <div className="p-3 sm:p-4 border-b border-border flex items-center gap-3 flex-wrap">
           {/* Filters grow to fill their row; the buttons are a separate group so a wrap never strands them mid-gap. */}
           <div className="flex items-center gap-3 flex-wrap flex-1 min-w-0">
+          <div className="seg" role="group" aria-label="Filter by status">
+            {statusChips.map((c) => (
+              <button
+                key={c.label}
+                onClick={() => setStatusFilter(c.value)}
+                aria-pressed={statusFilter === c.value}
+                className={`seg-item px-3.5 py-1.5 text-sm ${statusFilter === c.value ? "is-active" : ""}`}
+              >
+                {c.label} <span className="ml-1 text-xs text-text-muted font-numeric tabular-nums">{c.count}</span>
+              </button>
+            ))}
+          </div>
           <div className="relative flex-1 min-w-[200px] max-w-sm">
             <Search size={16} className="absolute left-3 top-1/2 z-10 -translate-y-1/2 pointer-events-none text-text-secondary" />
             <input
@@ -239,36 +254,6 @@ export default function MasterPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Select
-            className="glass-control border border-border rounded-lg py-2.5 px-3 text-sm text-text-primary focus:border-brand-blue focus:outline-none transition-colors"
-            value={brandFilter}
-            onChange={(e) => { setBrandFilter(e.target.value); setCatFilter(""); }}
-          >
-            <option value="">All brands</option>
-            {allBrands.map((b) => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </Select>
-          <Select
-            className="glass-control border border-border rounded-lg py-2.5 px-3 text-sm text-text-primary focus:border-brand-blue focus:outline-none transition-colors disabled:opacity-50"
-            value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value)}
-            disabled={!brandFilter}
-          >
-            <option value="">All categories</option>
-            {filteredCategories.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </Select>
-          <Select
-            className="glass-control border border-border rounded-lg py-2.5 px-3 text-sm text-text-primary focus:border-brand-blue focus:outline-none transition-colors"
-            value={priceFilter}
-            onChange={(e) => setPriceFilter(e.target.value as "" | "set" | "missing")}
-          >
-            <option value="">All prices</option>
-            <option value="set">Priced in {currency}</option>
-            <option value="missing">Missing {currency} price</option>
-          </Select>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap ml-auto">
@@ -290,6 +275,18 @@ export default function MasterPage() {
             )}
           </div>
         </div>
+
+        <ProductFilterChips
+          brands={allBrands}
+          brand={brandFilter}
+          onBrand={(b) => { setBrandFilter(b); setCatFilter(""); }}
+          categories={filteredCategories}
+          category={catFilter}
+          onCategory={setCatFilter}
+          price={priceFilter}
+          onPrice={setPriceFilter}
+          currency={currency}
+        />
 
         <ProductTable
           products={filtered}

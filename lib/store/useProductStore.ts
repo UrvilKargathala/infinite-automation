@@ -7,6 +7,16 @@ function failureMessage(status: number): string {
   return status === 403 ? "You don't have permission to do that" : "Something went wrong. Please try again.";
 }
 
+/** fetch() that explains a dropped connection instead of failing silently. */
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    toast.error("Couldn't reach the server, so nothing was changed. Check your connection and try again.");
+    throw err;
+  }
+}
+
 
 function normalizeCategory(raw: string): string {
   let v = raw.trim();
@@ -24,7 +34,8 @@ interface ProductStore {
   fetchAll: () => Promise<void>;
   add: (p: Omit<Product, "id">) => Promise<void>;
   update: (id: number, patch: Partial<Omit<Product, "id">>) => Promise<void>;
-  remove: (id: number) => Promise<void>;
+  /** Resolves to the reason when something still uses the product and it was kept, or null once deleted. */
+  remove: (id: number) => Promise<string | null>;
   bulkAdd: (items: Omit<Product, "id">[], filename?: string) => Promise<void>;
   setAll: (items: Product[]) => void;
   brands: () => string[];
@@ -62,7 +73,7 @@ export const useProductStore = create<ProductStore>((set, get) => ({
     set((s) => ({ products: [...s.products, created] }));
   },
   update: async (id, patch) => {
-    const res = await fetch(`/api/products/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+    const res = await request(`/api/products/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       toast.error(body.error ?? failureMessage(res.status));
@@ -72,15 +83,16 @@ export const useProductStore = create<ProductStore>((set, get) => ({
     set((s) => ({ products: s.products.map((p) => (p.id === id ? updated : p)) }));
   },
   remove: async (id) => {
-    const prev = get().products;
-    set((s) => ({ products: s.products.filter((p) => p.id !== id) }));
-    const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+    // The row leaves the list only once the server has deleted it.
+    const res = await request(`/api/products/${id}`, { method: "DELETE" });
     if (!res.ok) {
-      set({ products: prev });
       const body = await res.json().catch(() => ({}));
+      if (res.status === 409 && body.error) return body.error as string;
       toast.error(body.error ?? failureMessage(res.status));
       throw new Error(body.error ?? "Failed to delete product");
     }
+    set((s) => ({ products: s.products.filter((p) => p.id !== id) }));
+    return null;
   },
   bulkAdd: async (items, filename) => {
     const normalized = items.map((p) => ({ ...p, category: normalizeCategory(p.category) }));
