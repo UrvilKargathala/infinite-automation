@@ -16,7 +16,7 @@ interface Props {
   products: Product[];
   total: number;
   onEdit: (p: Product) => void;
-  onDelete: (id: number) => void;
+  onDelete: (p: Product) => void;
   canManage?: boolean;
   /** The user's Settings currency — the price column shows this one first. */
   currency: CurrencyCode;
@@ -88,7 +88,7 @@ export function ProductTable({ products, total, onEdit, onDelete, canManage = tr
                           <Pencil size={15} />
                         </button>
                         <button
-                          onClick={() => onDelete(p.id)}
+                          onClick={() => onDelete(p)}
                           className="w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-danger hover:bg-surface-alt transition-colors"
                           aria-label="Delete"
                         >

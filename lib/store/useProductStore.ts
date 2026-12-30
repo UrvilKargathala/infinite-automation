@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { toast } from "sonner";
+import { ApiError, apiSend, errorMessage } from "@/lib/apiSend";
 import { sendOrToast } from "@/lib/sendOrToast";
 import type { Product } from "@/types";
 
@@ -19,7 +20,8 @@ interface ProductStore {
   fetchAll: () => Promise<void>;
   add: (p: Omit<Product, "id">) => Promise<void>;
   update: (id: number, patch: Partial<Omit<Product, "id">>) => Promise<void>;
-  remove: (id: number) => Promise<void>;
+  /** Resolves to the reason when something still uses the product and it was kept, or null once deleted. */
+  remove: (id: number) => Promise<string | null>;
   bulkAdd: (items: Omit<Product, "id">[], filename?: string) => Promise<void>;
   setAll: (items: Product[]) => void;
   brands: () => string[];
@@ -55,14 +57,16 @@ export const useProductStore = create<ProductStore>((set, get) => ({
     set((s) => ({ products: s.products.map((p) => (p.id === id ? updated : p)) }));
   },
   remove: async (id) => {
-    const removed = get().products.find((p) => p.id === id);
-    set((s) => ({ products: s.products.filter((p) => p.id !== id) }));
+    // The row leaves the list only once the server has deleted it.
     try {
-      await sendOrToast("DELETE", `/api/products/${id}`);
+      await apiSend("DELETE", `/api/products/${id}`);
     } catch (err) {
-      if (removed) set((s) => ({ products: [...s.products, removed].sort((a, b) => a.id - b.id) }));
+      if (err instanceof ApiError && err.status === 409) return err.message;
+      toast.error(errorMessage(err));
       throw err;
     }
+    set((s) => ({ products: s.products.filter((p) => p.id !== id) }));
+    return null;
   },
   bulkAdd: async (items, filename) => {
     const normalized = items.map((p) => ({ ...p, category: normalizeCategory(p.category) }));

@@ -95,6 +95,32 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
   return NextResponse.json(updated);
 }
 
+/**
+ * What still uses a product and so keeps it from being deleted, naming each kit, purchase order and order, with how
+ * to free it where that's possible. Null when it can go. Units in stock or any stock history block it, because deleting
+ * a product also deletes its stock movements.
+ */
+async function whyKept(id: number): Promise<string | null> {
+  const [product] = await sql`
+    SELECT physical_stock, EXISTS (SELECT 1 FROM stock_movements m WHERE m.product_id = p.id) AS has_history FROM products p WHERE id = ${id}`;
+  const units = Number(product?.physical_stock ?? 0);
+  const kits = await sql`SELECT k.name FROM kit_items ki JOIN kits k ON k.id = ki.kit_id WHERE ki.product_id = ${id} ORDER BY k.name`;
+  const pos = await sql`
+    SELECT v.number, v.status,
+           v.status IN ('Draft', 'Cancelled') AND NOT EXISTS (SELECT 1 FROM vendor_po_items r WHERE r.po_id = v.id AND r.qty_received > 0) AS removable
+      FROM vendor_po_items i JOIN vendor_pos v ON v.id = i.po_id WHERE i.product_id = ${id} ORDER BY v.id`;
+  const orders = await sql`
+    SELECT p.customer_name, p.stage FROM inventory_allocations a JOIN projects p ON p.id = a.project_id WHERE a.product_id = ${id} ORDER BY p.id`;
+  const reasons = [
+    ...(units > 0 ? [`It still has ${plural(units, "unit")} in stock.`] : []),
+    ...(product?.has_history ? ["It has stock history. That is kept as a record."] : []),
+    ...kits.map((k) => `It's in the kit "${k.name}". Remove it from that kit first.`),
+    ...pos.map((v) => `It's on purchase order ${v.number} (${v.status}). ${v.removable ? "Delete that purchase order first." : "That is kept as a record."}`),
+    ...orders.map((o) => `It's in the order for ${o.customer_name} (${o.stage}). ${o.stage === "Cancelled" ? "Delete that CRM record first." : "That is kept as a record."}`),
+  ];
+  return reasons.length > 0 ? reasons.join("\n") : null;
+}
+
 export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const me = await getCurrentAppUser();
@@ -102,30 +128,23 @@ export async function DELETE(_req: Request, props: { params: Promise<{ id: strin
   if (!can(me.role, "editProducts")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const id = Number(params.id);
-  // A product inside a kit can't go — say which kits, so the user knows where to remove it.
-  const inKits = await sql`SELECT k.name FROM kit_items ki JOIN kits k ON k.id = ki.kit_id WHERE ki.product_id = ${id} ORDER BY k.name`;
-  if (inKits.length) {
-    return NextResponse.json({ error: `This product is part of ${inKits.length === 1 ? "the kit" : "kits"} ${inKits.map((k) => `"${k.name}"`).join(", ")}. Remove it from ${inKits.length === 1 ? "that kit" : "those kits"} first, or set it to Inactive.` }, { status: 409 });
-  }
+  const blocked = await whyKept(id);
+  if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
   const existing = await sql`SELECT * FROM products WHERE id = ${id}`;
   if (existing.length === 0) return NextResponse.json({ error: "This product no longer exists" }, { status: 404 });
   const existingPrices = await sql`SELECT * FROM product_prices WHERE product_id = ${id}`;
   try {
-    // Deleting a product also deletes its stock movements, so one that has stock or any stock history stays.
+    // Checked again in the delete itself: stock may have arrived since the check above.
     const gone = await sql`
       DELETE FROM products p WHERE id = ${id} AND physical_stock = 0
         AND NOT EXISTS (SELECT 1 FROM stock_movements m WHERE m.product_id = p.id)
       RETURNING id`;
-    if (gone.length === 0) {
-      const stock = Number(existing[0].physical_stock);
-      return NextResponse.json({ error: `This product has ${stock > 0 ? `${plural(stock, "unit")} in stock` : "stock history"}, so it can't be deleted. Set it to Inactive instead.` }, { status: 409 });
-    }
+    if (gone.length === 0) return NextResponse.json({ error: (await whyKept(id)) ?? "This product no longer exists" }, { status: 409 });
   } catch (err) {
-    // 23503 / 23001 = foreign key (ON DELETE RESTRICT reports as 23001): the product is reserved on a confirmed
-    // project or listed on a vendor PO.
+    // 23503 / 23001 = foreign key (ON DELETE RESTRICT reports as 23001): something started using it since the check above.
     const code = (err as { code?: string }).code;
     if (code === "23503" || code === "23001") {
-      return NextResponse.json({ error: "This product has stock, reservations or purchase orders, so it can't be deleted. Set it to Inactive instead." }, { status: 409 });
+      return NextResponse.json({ error: (await whyKept(id)) ?? "Something still uses this product." }, { status: 409 });
     }
     throw err;
   }
