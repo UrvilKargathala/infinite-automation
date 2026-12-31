@@ -137,7 +137,7 @@ When adding a product to a quote, the picker cascades: user picks **Brand** firs
 - A quote needs at least one product or kit to be saved (`hasItems()`, form and API). Its number is the year's highest + 1, never a count of quotes. The year in quote and PO numbers comes from the user's clock (`yearIn(me.timeZone)` in `lib/utils/isoDate.ts`), because the server runs on UTC.
 - Sections auto-number 1, 2, 3 in order.
 - Items inside a section auto-number as `sectionNumber.itemIndex` (1.1, 1.2, 2.1, 2.2).
-- The quote PDF has one template (`printQuote()` in `lib/utils/quotePdf.ts`; look in DESIGN_SYSTEM.md): logo header, then a Sr / Description / Unit price / Qty / Amount table with a numbered heading and total per section, then totals, terms and an acceptance block.
+- The quote PDF has one template (`printQuote()` in `lib/utils/quotePdf.ts`; look in DESIGN_SYSTEM.md, matched to the client's reference PDF): logo header, a client / dates / currency / status row, then a Sr / Description / Unit price / Qty / Amount table with a numbered heading and total per section, then totals, terms and an acceptance block.
 - Item description in PDF: product name, with the SKU and any discount on a smaller line below.
 
 ### Role permissions (final matrix)

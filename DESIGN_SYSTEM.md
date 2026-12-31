@@ -296,7 +296,7 @@ Standard Badge component with the role color from the table above. Rounded-full 
 - Pie/donut: `innerRadius={50} outerRadius={85} paddingAngle={3}`.
 
 ### PDF (print view)
-**Quotation** (`lib/utils/quotePdf.ts`): the one exception to the DM Sans rule. Inter Tight 400/500/600, near-black on a `#F2F2F0` page, grey `#77777A` labels, hairline `#C6C6C6` rules. One accent, the logo blue `#1C5FCC`: header rule, quote number, section numbers and the grand total box; section bars use its tint `#E1E9F6`. Project summary (sections with totals) on page 1, running header, page numbers, terms and an acceptance block.
+**Quotation** (`lib/utils/quotePdf.ts`): the one exception to the DM Sans rule. It follows the client's reference quotation (Infinite-Quotation-IA-Q-2026-004-v5.pdf) in sizes, gaps and page breaks, plus the logo: don't restyle it without asking. Inter Tight 400/500/600, near-black on a `#F2F2F0` page, grey `#6D6D70` labels, thin `#C6C6C6` and `#D9D9D8` rules. No accent colour, no filled bars or boxes, no project summary. Header, Prepared for / Issued / Valid until / Currency / Status row, sections with totals, a large plain grand total, terms and an acceptance block; running header and page numbers on every page.
 
 The rules below are for vendor PO PDFs.
 
