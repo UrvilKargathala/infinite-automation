@@ -3,8 +3,8 @@ import { formatCurrency } from "@/lib/utils/currency";
 import { calcLineTotal, calcSectionSubtotal, calcQuoteTotal } from "@/lib/utils/quote";
 import type { Quote, QuoteItem, Product, Customer } from "@/types";
 
-const EMAIL = "info@infiniteautomation.com.au";
-const FOOTER = `Infinite Automation · Melbourne, Australia · ${EMAIL} · 03 9069 2089 · www.infiniteautomation.com.au`;
+const EMAIL = "info@infiniteautomation.co.in";
+const FOOTER = `Infinite Automation · Melbourne, Australia · ${EMAIL} · 9099910066 · www.infiniteautomation.com.au`;
 /** Sections up to this many lines move to the next page whole instead of splitting. */
 const KEEP_TOGETHER_MAX = 6;
 /** Sr, Description, Unit price, Qty, Amount. */
@@ -58,7 +58,6 @@ body{font-family:'Inter Tight',Arial,sans-serif;font-size:9.6pt;line-height:1.4;
 @media screen{body{max-width:1240px;margin:0 auto;padding:48px clamp(20px,4vw,56px)}}
 .label{font-size:6.6pt;font-weight:500;letter-spacing:.175em;text-transform:uppercase;color:#6D6D70}
 .top{display:flex;justify-content:space-between;align-items:center}
-.lockup{display:flex;align-items:center;gap:10pt}.lockup img{width:32pt;height:32pt;object-fit:contain}
 .brand{font-size:11pt;font-weight:600;letter-spacing:.24em}.tagline{margin-top:7pt;font-size:6.4pt;font-weight:400;letter-spacing:.19em}
 .number{margin-bottom:7pt;font-size:8.4pt;font-weight:500;letter-spacing:.19em;color:#6D6D70;white-space:nowrap}
 h1{margin:21pt 0 14pt;font-size:38pt;font-weight:600;line-height:1.2;letter-spacing:-.03em}
@@ -102,7 +101,7 @@ export function printQuote(quote: Quote, products: Product[], customers: Custome
   openPrintWindow(quoteHtml(quote, products, customer));
 }
 
-/** Plain grey page laid out like the reference quotation, plus the logo: running header, page numbers, terms, acceptance. */
+/** Plain grey page laid out like the reference quotation, with no logo: running header, page numbers, terms, acceptance. */
 export function quoteHtml(q: Quote, products: Product[], customer: Customer | undefined): string {
   const t = calcQuoteTotal(q);
   const grand = formatCurrency(t.grandTotal, q.currency);
@@ -119,7 +118,7 @@ export function quoteHtml(q: Quote, products: Product[], customer: Customer | un
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Infinite-Quotation-${esc(q.number)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
 <style>${css(q)}</style></head><body>
-<div class="top"><div class="lockup"><img src="${window.location.origin}/logo.png" alt=""><div><div class="brand">INFINITE AUTOMATION</div><div class="label tagline">Simple, reliable and affordable</div></div></div><div class="number">${esc(q.number)}</div></div>
+<div class="top"><div><div class="brand">INFINITE AUTOMATION</div><div class="label tagline">Simple, reliable and affordable</div></div><div class="number">${esc(q.number)}</div></div>
 <h1>QUOTATION</h1>
 <div class="meta">
   <div><div class="label">Prepared for</div><div class="v">${esc(customer?.name || q.client)}</div>${contact.map((c) => `<div class="sub">${esc(c)}</div>`).join("")}</div>
