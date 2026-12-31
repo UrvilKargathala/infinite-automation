@@ -4,7 +4,7 @@ import { calcLineTotal, calcSectionSubtotal, calcQuoteTotal } from "@/lib/utils/
 import type { Quote, QuoteItem, Product, Customer } from "@/types";
 
 const EMAIL = "info@infiniteautomation.co.in";
-const FOOTER = `Infinite Automation · Melbourne, Australia · ${EMAIL} · 9099910066 · www.infiniteautomation.com.au`;
+const FOOTER = `Infinite Automation · Surat, India · ${EMAIL} · 9099910066 · www.infiniteautomation.com.au`;
 /** Sections up to this many lines move to the next page whole instead of splitting. */
 const KEEP_TOGETHER_MAX = 6;
 /** Sr, Description, Unit price, Qty, Amount. */
