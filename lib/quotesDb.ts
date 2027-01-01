@@ -50,6 +50,7 @@ export async function assembleQuotes(quoteRows: Record<string, unknown>[]): Prom
     validUntil: q.valid_until as string,
     status: q.status as Quote["status"],
     currency: (q.currency as CurrencyCode) ?? "INR",
+    installCharge: Number(q.install_charge ?? 0),
     sections: sectionsByQuote.get(q.id as number) ?? [],
   }));
 }
@@ -89,11 +90,11 @@ export async function replaceQuoteSections(db: PoolClient, quoteId: number, sect
 export async function insertQuote(db: PoolClient, q: Omit<Quote, "id" | "number">, year: number): Promise<Record<string, unknown>> {
   // Next number = the year's highest + 1. Counting rows would reuse a number once an older quote is deleted.
   const [row] = (await db.query(
-    `INSERT INTO quotes (number, customer_id, client, date, valid_until, status, currency)
-     SELECT $1::text || lpad(n::text, GREATEST(3, length(n::text)), '0'), $2, $3, $4, $5, $6, $7
+    `INSERT INTO quotes (number, customer_id, client, date, valid_until, status, currency, install_charge)
+     SELECT $1::text || lpad(n::text, GREATEST(3, length(n::text)), '0'), $2, $3, $4, $5, $6, $7, $8
        FROM (SELECT COALESCE(MAX(substring(number FROM '[0-9]+$')::int), 0) + 1 AS n FROM quotes WHERE starts_with(number, $1::text)) next
-     RETURNING id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency`,
-    [`IA-Q-${year}-`, q.customerId, q.client, q.date, q.validUntil, q.status, q.currency ?? "INR"],
+     RETURNING id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency, install_charge`,
+    [`IA-Q-${year}-`, q.customerId, q.client, q.date, q.validUntil, q.status, q.currency ?? "INR", q.installCharge ?? 0],
   )).rows;
   await replaceQuoteSections(db, row.id as number, q.sections);
   return row;

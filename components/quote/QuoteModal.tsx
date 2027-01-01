@@ -38,6 +38,7 @@ import { plural } from "@/lib/utils/plural";
 import { emptySection, useQuoteForm, type QuoteDraft } from "@/lib/hooks/useQuoteForm";
 import { confirmDialog, confirmDiscard } from "@/components/ui/ConfirmDialog";
 import { ProductPicker } from "./ProductPicker";
+import { InstallChargeRow } from "./InstallChargeRow";
 import { QuoteSaveStatus } from "./QuoteSaveStatus";
 import { StockWarnings } from "./StockWarnings";
 import type { Quote, Section, QuoteItem, QuoteStatus } from "@/types";
@@ -325,7 +326,7 @@ export function QuoteModal({
 
       {/* Totals */}
       <div className="mt-6 flex justify-end">
-        <div className="w-72 space-y-2">
+        <div className="w-96 max-w-full space-y-2">
           <div className="flex justify-between text-xs text-text-muted">
             <span>Currency</span>
             {/* The currency is set in Settings for new quotes; a saved quote keeps the one it was created in. */}
@@ -342,6 +343,7 @@ export function QuoteModal({
               <span>{totals.taxLabel} ({Math.round(totals.taxRate * 100)}%)</span><Price value={totals.tax} currency={draft.currency} className="text-text-primary" />
             </div>
           )}
+          <InstallChargeRow value={totals.installCharge} currency={draft.currency} editable={isEditing && !linesLocked} onChange={(installCharge) => patchDraft({ installCharge })} />
           <div className="border-t border-border pt-2 flex justify-between text-lg text-text-primary">
             <span>Grand Total</span><Price value={totals.grandTotal} currency={draft.currency} />
           </div>

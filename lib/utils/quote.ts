@@ -9,6 +9,13 @@ export function generateQuoteNumber(seq: number): string {
 
 export const EMPTY_QUOTE_MESSAGE = "Add at least one product or kit before saving the quote";
 
+export const INSTALL_CHARGE_LABEL = "Installation and configuration charge";
+
+/** What a new quote starts with. 15,000 is a rupee amount, so a quote in another currency starts with no charge. */
+export function defaultInstallCharge(currency: CurrencyCode): number {
+  return currency === "INR" ? 15000 : 0;
+}
+
 export function hasItems(sections: Section[] | undefined): boolean {
   return !!sections?.some((s) => s.items.length > 0);
 }
@@ -37,6 +44,7 @@ export function quoteProblem(q: Partial<Quote>): string | null {
   if (q.date !== undefined && !isISODate(q.date)) return "Choose a valid quote date";
   if (q.validUntil !== undefined && !isISODate(q.validUntil)) return "Choose a valid Valid Until date";
   if (q.status !== undefined && !QUOTE_STATUSES.includes(q.status)) return `Unknown status "${q.status}"`;
+  if (q.installCharge !== undefined && !(Number.isFinite(q.installCharge) && q.installCharge >= 0)) return "The installation and configuration charge can't be less than 0";
   if (q.currency !== undefined && !isCurrencyCode(q.currency)) return "Unsupported currency";
   return null;
 }
@@ -49,9 +57,11 @@ export function calcSectionSubtotal(section: Section): number {
   return section.items.reduce((s, i) => s + calcLineTotal(i.qty, i.price, i.discount), 0);
 }
 
-export function calcQuoteTotal(quote: Quote): { subtotal: number; tax: number; taxLabel: string; taxRate: number; grandTotal: number } {
+/** The installation charge is added after tax, so it is never taxed. */
+export function calcQuoteTotal(quote: Quote): { subtotal: number; tax: number; taxLabel: string; taxRate: number; installCharge: number; grandTotal: number } {
   const subtotal = quote.sections.reduce((s, sec) => s + calcSectionSubtotal(sec), 0);
   const { label: taxLabel, rate: taxRate } = getTaxConfig(quote.currency ?? "INR" as CurrencyCode);
   const tax = subtotal * taxRate;
-  return { subtotal, tax, taxLabel, taxRate, grandTotal: subtotal + tax };
+  const installCharge = quote.installCharge ?? 0;
+  return { subtotal, tax, taxLabel, taxRate, installCharge, grandTotal: subtotal + tax + installCharge };
 }

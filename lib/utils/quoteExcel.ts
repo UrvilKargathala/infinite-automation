@@ -27,6 +27,8 @@ export function exportQuotes(quotes: Quote[], products: Product[]) {
         Qty: i.qty,
         Price: i.price,
         "Discount %": i.discount,
+        // The whole quote's charge, repeated on each of its rows like the client and dates.
+        "Installation Charge": q.installCharge,
       }))
     )
   );
@@ -44,6 +46,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
  * Reads quotes from Excel, checking the whole file: `problems` lists every row to fix, and then nothing should be saved.
  * Rows sharing a "Quote #" become one new quote; the number itself is regenerated. A quote without a Currency is in
  * `fallbackCurrency` (the importer's Settings currency). A line without a price takes the Master File's price.
+ * "Installation Charge" belongs to the whole quote and is read from its first row; without it the quote has none.
  * A kit row takes the kit's components as they are today (the sheet's "Kit Contents" column is informational).
  */
 export function parseQuotes(buf: ArrayBuffer, products: Product[], customers: Customer[], fallbackCurrency: CurrencyCode = DEFAULT_CURRENCY, kits: Kit[] = []): { quotes: NewQuote[]; problems: ImportProblem[] } {
@@ -75,10 +78,12 @@ export function parseQuotes(buf: ArrayBuffer, products: Product[], customers: Cu
       if (date === null) report(`Date "${r.text("Date")}" isn't a date. Use 2026-12-25 or 25/12/2026`);
       const validUntil = readDate(r.cell("Valid Until"));
       if (validUntil === null) report(`Valid Until "${r.text("Valid Until")}" isn't a date. Use 2026-12-25 or 25/12/2026`);
+      const installCharge = readNumber(r.cell("Installation Charge"));
+      if (installCharge === null || (installCharge ?? 0) < 0) report(`Installation Charge "${r.text("Installation Charge")}" isn't an amount of 0 or more`);
       q = {
         clientId: null, customerId: customer?.id ?? null, client: customer?.name ?? client,
         date: date ?? today, validUntil: validUntil ?? today,
-        status: status ?? "Draft", currency: currency ?? fallbackCurrency, sections: [],
+        status: status ?? "Draft", currency: currency ?? fallbackCurrency, installCharge: installCharge ?? 0, sections: [],
       };
       groups.set(key, q);
     }

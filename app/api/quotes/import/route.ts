@@ -19,8 +19,8 @@ export async function POST(req: Request) {
 
   const known = new Set((await sql`SELECT id FROM customers WHERE id = ANY(${quotes.map((q) => q.customerId ?? 0)})`).map((r) => r.id as number));
   for (const q of quotes) {
-    const { date, validUntil, status, currency, sections } = q;
-    const problem = !q.customerId || !known.has(q.customerId) ? "this client isn't in Customers" : quoteProblem({ date: date ?? "", validUntil: validUntil ?? "", status, currency, sections: sections ?? [] });
+    const { date, validUntil, status, currency, installCharge, sections } = q;
+    const problem = !q.customerId || !known.has(q.customerId) ? "this client isn't in Customers" : quoteProblem({ date: date ?? "", validUntil: validUntil ?? "", status, currency, installCharge, sections: sections ?? [] });
     if (problem) return NextResponse.json({ error: `${q.client}: ${problem}. Nothing was imported.` }, { status: 400 });
   }
 
