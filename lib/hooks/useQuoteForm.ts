@@ -9,7 +9,7 @@ import { useProjectStore } from "@/lib/store/useProjectStore";
 import { useQuoteStore, type QuoteStockChange } from "@/lib/store/useQuoteStore";
 import { changedFields, sameValue } from "@/lib/utils/changes";
 import type { CurrencyCode } from "@/lib/utils/currency";
-import { hasItems, quoteProblem } from "@/lib/utils/quote";
+import { defaultInstallCharge, hasItems, quoteProblem } from "@/lib/utils/quote";
 import { uid } from "@/lib/utils/uid";
 import type { Quote, Section } from "@/types";
 
@@ -26,7 +26,7 @@ export function emptySection(): Section {
 /** New quotes take the creator's Settings currency; local calendar dates so early-morning quotes aren't dated yesterday. */
 function emptyQuoteDraft(currency: CurrencyCode): QuoteDraft {
   const now = today();
-  return { clientId: null, customerId: null, client: "", date: toISODate(now), validUntil: toISODate(addDays(now, 30)), status: "Draft", currency, sections: [emptySection()] };
+  return { clientId: null, customerId: null, client: "", date: toISODate(now), validUntil: toISODate(addDays(now, 30)), status: "Draft", currency, installCharge: defaultInstallCharge(currency), sections: [emptySection()] };
 }
 
 function toDraft({ id: _id, number: _number, ...rest }: Quote): QuoteDraft {

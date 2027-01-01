@@ -12,7 +12,7 @@ import type { Quote } from "@/types";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const quoteRows = await sql`SELECT id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency FROM quotes ORDER BY id`;
+  const quoteRows = await sql`SELECT id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency, install_charge FROM quotes ORDER BY id`;
   return NextResponse.json(await assembleQuotes(quoteRows));
 }
 
@@ -21,8 +21,8 @@ export async function POST(req: Request) {
   if (!me) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const body = (await req.json()) as Omit<Quote, "id" | "number">;
   if (!body.customerId) return NextResponse.json({ error: "Customer is required" }, { status: 400 });
-  const { date, validUntil, status, sections = [], currency } = body;
-  const problem = quoteProblem({ date: date ?? "", validUntil: validUntil ?? "", status, sections, ...(currency ? { currency } : {}) });
+  const { date, validUntil, status, sections = [], currency, installCharge } = body;
+  const problem = quoteProblem({ date: date ?? "", validUntil: validUntil ?? "", status, sections, installCharge, ...(currency ? { currency } : {}) });
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   let saved;

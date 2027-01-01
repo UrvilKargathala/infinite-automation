@@ -60,7 +60,8 @@ CREATE TABLE IF NOT EXISTS quotes (
   date DATE NOT NULL,
   valid_until DATE NOT NULL,
   status TEXT NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft', 'Sent', 'Accepted', 'Rejected')),
-  currency TEXT NOT NULL DEFAULT 'INR'
+  currency TEXT NOT NULL DEFAULT 'INR',
+  install_charge NUMERIC NOT NULL DEFAULT 0 CHECK (install_charge >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS quote_sections (

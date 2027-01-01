@@ -41,7 +41,7 @@ function describeSectionChanges(before: Section[], after: Section[]): string[] {
   return lines;
 }
 
-const QUOTE_COLUMNS = `id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency`;
+const QUOTE_COLUMNS = `id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency, install_charge`;
 
 /**
  * Saves the fields sent, and only if the quote is still as it was when the user opened it (`base`), so an old tab can't
@@ -93,9 +93,9 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
       }
 
       const quoteRows = (await db.query(
-        `UPDATE quotes SET customer_id = $2, client = $3, date = $4, valid_until = $5, status = $6, currency = $7 WHERE id = $1
+        `UPDATE quotes SET customer_id = $2, client = $3, date = $4, valid_until = $5, status = $6, currency = $7, install_charge = $8 WHERE id = $1
          RETURNING ${QUOTE_COLUMNS}`,
-        [id, merged.customerId, merged.client, merged.date, merged.validUntil, merged.status, merged.currency ?? "INR"],
+        [id, merged.customerId, merged.client, merged.date, merged.validUntil, merged.status, merged.currency ?? "INR", merged.installCharge],
       )).rows;
       if (body.sections) await replaceQuoteSections(db, id, body.sections);
       const deal = merged.status === "Accepted" && current.status !== "Accepted" ? await acceptDeal(db, id, me) : null;
@@ -112,8 +112,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
   let notify: Promise<void> | undefined;
 
   {
-    const headerBefore = { client: current.client, date: current.date, validUntil: current.validUntil, status: current.status };
-    const headerAfter = { client: assembled.client, date: assembled.date, validUntil: assembled.validUntil, status: assembled.status };
+    const headerBefore = { client: current.client, date: current.date, validUntil: current.validUntil, status: current.status, installCharge: current.installCharge };
+    const headerAfter = { client: assembled.client, date: assembled.date, validUntil: assembled.validUntil, status: assembled.status, installCharge: assembled.installCharge };
     const headerChanges = diffFields(headerBefore, headerAfter);
     const sectionLines = body.sections ? describeSectionChanges(current.sections, assembled.sections) : [];
 
@@ -176,7 +176,7 @@ export async function DELETE(_req: Request, props: { params: Promise<{ id: strin
   if (locked.length) {
     return NextResponse.json({ error: `This quote is confirmed on the CRM record "${locked[0].customer_name}". Cancel that record first.` }, { status: 409 });
   }
-  const existing = await sql`SELECT id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency FROM quotes WHERE id = ${id}`;
+  const existing = await sql`SELECT id, number, client_id, customer_id, client, date::text, valid_until::text, status, currency, install_charge FROM quotes WHERE id = ${id}`;
   const [toDelete] = existing.length > 0 ? await assembleQuotes(existing) : [null];
   await sql`DELETE FROM quotes WHERE id = ${id}`;
 

@@ -137,6 +137,8 @@ export interface Quote {
   validUntil: string;
   status: QuoteStatus;
   currency: CurrencyCode;
+  /** Installation and configuration charge, in the quote's currency. Added after tax; 0 = none. */
+  installCharge: number;
   sections: Section[];
 }
 

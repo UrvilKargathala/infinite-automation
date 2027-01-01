@@ -1,6 +1,6 @@
 import { openPrintWindow } from "@/lib/utils/printWindow";
 import { formatCurrency } from "@/lib/utils/currency";
-import { calcLineTotal, calcSectionSubtotal, calcQuoteTotal } from "@/lib/utils/quote";
+import { calcLineTotal, calcSectionSubtotal, calcQuoteTotal, INSTALL_CHARGE_LABEL } from "@/lib/utils/quote";
 import type { Quote, QuoteItem, Product, Customer } from "@/types";
 
 const EMAIL = "info@infiniteautomation.co.in";
@@ -133,6 +133,7 @@ ${sections}</table>
 <div class="sums">
   <div><span class="soft">Subtotal</span><span class="strong">${formatCurrency(t.subtotal, q.currency)}</span></div>
   ${t.taxRate > 0 ? `<div><span class="soft">${t.taxLabel} (${Math.round(t.taxRate * 100)}%)</span><span class="strong">${formatCurrency(t.tax, q.currency)}</span></div>` : ""}
+  ${t.installCharge > 0 ? `<div><span class="soft">${INSTALL_CHARGE_LABEL}</span><span class="strong">${formatCurrency(t.installCharge, q.currency)}</span></div>` : ""}
   <div class="grand"><span class="label">Grand total</span><b style="font-size:${grand.length > 16 ? 15 : grand.length > 12 ? 20 : 24}pt">${grand}</b></div>
 </div>
 <div class="terms"><div class="grid">
