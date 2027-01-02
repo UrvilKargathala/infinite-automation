@@ -13,6 +13,30 @@ export function openPrintWindow(html: string): void {
   printInFrame(html);
 }
 
+/**
+ * The same for a page that first has to be loaded. The window opens at once, while the click still allows a pop-up,
+ * and shows `waiting` until the page is ready. If loading fails the window closes again and the error is thrown.
+ */
+export async function printWhenReady(load: () => Promise<string>, waiting: string): Promise<void> {
+  const w = window.open("", "_blank");
+  if (w) {
+    w.document.title = waiting;
+    w.document.body.textContent = waiting;
+    w.document.body.style.cssText = "font:16px Arial,sans-serif;color:#6D6D70;padding:48px";
+  }
+  try {
+    const html = await load();
+    if (!w) return printInFrame(html);
+    if (w.closed) return;
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  } catch (err) {
+    w?.close();
+    throw err;
+  }
+}
+
 function printInFrame(html: string): void {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");

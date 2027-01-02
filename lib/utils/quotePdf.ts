@@ -10,11 +10,11 @@ const KEEP_TOGETHER_MAX = 6;
 /** Sr, Description, Unit price, Qty, Amount. */
 const COLS = `<colgroup><col style="width:5.17%"><col><col style="width:16%"><col style="width:8%"><col style="width:17.25%"></colgroup>`;
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** For text inside a CSS content string, which sits in a <style> block. */
 const cssText = (s: string) => s.replace(/[\\"<>\n\r]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
 
-function longDate(iso: string): string {
+export function longDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
@@ -41,12 +41,15 @@ function itemRow(item: QuoteItem, no: string, q: Quote, products: Product[]): st
   </tr>`;
 }
 
-/** Every size and gap below comes from the approved reference quotation; keep them in pt so print matches it. */
-const css = (q: Quote) => `
+/**
+ * The quotation's print style, shared with the material slip. `running` is the header from page 2 on.
+ * Every size and gap below comes from the approved reference quotation; keep them in pt so print matches it.
+ */
+export const printCss = (running: string) => `
 @page{size:A4;margin:60pt 18mm 24mm;background:#F2F2F0;
   @bottom-left{content:"${FOOTER}";width:88%;padding-top:6pt;text-align:left;font:400 7pt 'Inter Tight',Arial,sans-serif;letter-spacing:.05em;color:#6D6D70;white-space:nowrap}
   @bottom-right{content:counter(page) " / " counter(pages);padding-top:6pt;font:400 7pt 'Inter Tight',Arial,sans-serif;letter-spacing:.06em;color:#6D6D70}
-  @top-left{content:"QUOTATION ${cssText(q.number)} · ${cssText(q.client.toUpperCase())}";width:75%;padding-bottom:10pt;border-bottom:1px solid #C6C6C6;vertical-align:bottom;text-align:left;font:400 7pt 'Inter Tight',Arial,sans-serif;letter-spacing:.16em;color:#6D6D70}
+  @top-left{content:"${cssText(running)}";width:75%;padding-bottom:10pt;border-bottom:1px solid #C6C6C6;vertical-align:bottom;text-align:left;font:400 7pt 'Inter Tight',Arial,sans-serif;letter-spacing:.16em;color:#6D6D70}
   @top-right{content:"INFINITE AUTOMATION";width:25%;padding-bottom:10pt;border-bottom:1px solid #C6C6C6;vertical-align:bottom;font:400 7pt 'Inter Tight',Arial,sans-serif;letter-spacing:.16em;color:#6D6D70}}
 /* Empty boxes, not "none": they also keep the browser's own date / title header off the page. */
 @page{@top-center{content:""}@bottom-center{content:""}}
@@ -117,7 +120,7 @@ export function quoteHtml(q: Quote, products: Product[], customer: Customer | un
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Infinite-Quotation-${esc(q.number)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<style>${css(q)}</style></head><body>
+<style>${printCss(`QUOTATION ${q.number} · ${q.client.toUpperCase()}`)}</style></head><body>
 <div class="top"><div><div class="brand">INFINITE AUTOMATION</div><div class="label tagline">Simple, reliable and affordable</div></div><div class="number">${esc(q.number)}</div></div>
 <h1>QUOTATION</h1>
 <div class="meta">

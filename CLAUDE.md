@@ -140,6 +140,7 @@ When adding a product to a quote, the picker cascades: user picks **Brand** firs
 - Items inside a section auto-number as `sectionNumber.itemIndex` (1.1, 1.2, 2.1, 2.2).
 - The quote PDF has one template (`printQuote()` in `lib/utils/quotePdf.ts`; look in DESIGN_SYSTEM.md, matched to the client's reference PDF): company name header with no logo, a client / dates / currency / status row, then a Sr / Description / Unit price / Qty / Amount table with a numbered heading and total per section, then totals, terms and an acceptance block.
 - Item description in PDF: product name, with the SKU and any discount on a smaller line below.
+- **Material slip** (Quote list and the CRM record's Details, any user; not for Rejected quotes): what one order needs, printed without prices. `GET /api/quotes/[id]/material-slip` reads stock fresh each time and never moves or holds it. Maths in `materialSlip()` (`lib/utils/materialSlip.ts`; self-check `node db/check-material-slip.mts`), print in `lib/utils/materialSlipPdf.ts`. Sections are added into one total per product and kits open into their products. Not accepted: "In stock" = available now. Accepted with a confirmed CRM record: "From stock" = what was taken for that order (`shipped_qty`), never the shelf again, so nothing counts twice. Needs no tables. Different from the **Order slip** (`/crm/[id]/order-slip`), the packing list of a confirmed deal.
 
 ### Role permissions (final matrix)
 
@@ -245,7 +246,7 @@ DESIGN_SYSTEM.md
 - **Tables / boards:** always show a friendly empty state instead of a blank body.
 - **Forms:** minimal validation — required fields only. Trim strings on save.
 - **Excel import:** never overwrite; always append. Show a summary alert with count imported. Quotes, products and kits are read with `lib/utils/excelSheet.ts` (`readSheet`, `readNumber` for "1,500" / "₹1,85,000" / "10%", `readDate` for Excel dates and day-first text) and are **all or nothing**: any row that can't be read is listed with its row number (`showImportProblems()`) and nothing is saved. Never turn an unreadable value into 0 or skip its row silently.
-- **PDF export:** use `window.open()` + printable HTML + `window.print()` through `openPrintWindow()` (`lib/utils/printWindow.ts`); if the browser blocks the pop-up it prints from a hidden frame instead. No jsPDF, no external PDF libraries.
+- **PDF export:** use `window.open()` + printable HTML + `window.print()` through `openPrintWindow()` (`lib/utils/printWindow.ts`); if the browser blocks the pop-up it prints from a hidden frame instead. When the page must first load data, use `printWhenReady()`, which opens the window during the click. No jsPDF, no external PDF libraries.
 - **Kanban drag:** dropping a card into a new column updates the ticket's status optimistically; revert on error.
 
 ---
