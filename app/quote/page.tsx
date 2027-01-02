@@ -6,7 +6,7 @@ import { useOpenParam } from "@/lib/hooks/useOpenParam";
 import { confirmDialog } from "@/components/ui/ConfirmDialog";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { TablePageSkeleton } from "@/components/ui/TablePageSkeleton";
-import { Search, FileText, Send, CheckCircle, XCircle, Plus, Eye, Pencil, Trash2, Printer, Upload, Download } from "lucide-react";
+import { Search, FileText, Send, CheckCircle, XCircle, Plus, Eye, Pencil, Trash2, Printer, ClipboardList, Upload, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useQuoteStore } from "@/lib/store/useQuoteStore";
 import { useAuthStore } from "@/lib/store/useAuthStore";
@@ -27,6 +27,7 @@ import { refreshDeals } from "@/lib/refreshDeals";
 import { plural } from "@/lib/utils/plural";
 import { useCurrency } from "@/lib/hooks/useCurrency";
 import { useKits } from "@/lib/hooks/useKits";
+import { useMaterialSlip } from "@/lib/hooks/useMaterialSlip";
 import type { Quote, QuoteStatus } from "@/types";
 import { Select } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
@@ -48,6 +49,7 @@ export default function QuotePage() {
   const products = useProductStore((s) => s.products);
   const customers = useCustomerStore((s) => s.customers);
   const { kits } = useKits();
+  const materialSlip = useMaterialSlip();
 
   const loading = !loaded;
 
@@ -236,6 +238,11 @@ export default function QuotePage() {
                         <button onClick={() => handlePrint(q)} className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt hover:text-text-primary transition-colors" title="Print / PDF">
                           <Printer size={16} />
                         </button>
+                        {q.status !== "Rejected" && (
+                          <button onClick={() => materialSlip.print(q.id)} disabled={materialSlip.loading} className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt hover:text-text-primary transition-colors disabled:opacity-50" title="Material slip">
+                            <ClipboardList size={16} />
+                          </button>
+                        )}
                         {canDeleteQuote && (
                           <button onClick={() => handleDelete(q.id)} className="p-1.5 rounded-lg text-text-secondary hover:bg-surface-alt hover:text-danger transition-colors" title="Delete">
                             <Trash2 size={16} />

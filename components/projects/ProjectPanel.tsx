@@ -9,12 +9,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   X, Trash2, Pencil, Check, Ban, Paperclip, Send, Reply, Forward, Copy, MoreVertical,
-  ChevronLeft, ChevronRight, Search, MessageCircle, Phone, Mail, Star, Info, Mic, ArrowLeft,
+  ChevronLeft, ChevronRight, Search, MessageCircle, Phone, Mail, Star, Info, Mic, ArrowLeft, ClipboardList,
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
 import { useQuoteStore } from "@/lib/store/useQuoteStore";
+import { useMaterialSlip } from "@/lib/hooks/useMaterialSlip";
 import { useUserStore } from "@/lib/store/useUserStore";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { useCustomerStore } from "@/lib/store/useCustomerStore";
@@ -95,6 +96,7 @@ const editFormOf = ({ siteAddress, assigned, architect, quoteId, notes }: Projec
 
 export function ProjectPanel({ open, onClose, project, projects, onSave, onDelete }: Props) {
   const quotes = useQuoteStore((s) => s.quotes);
+  const materialSlip = useMaterialSlip();
   const queryClient = useQueryClient();
   const { stages } = usePipelineStages();
   const { users, fetchAll: fetchUsers } = useUserStore();
@@ -584,6 +586,11 @@ export function ProjectPanel({ open, onClose, project, projects, onSave, onDelet
                   <span className="text-sm text-text-primary">{linkedQuote.number} — {linkedQuote.client}</span>
                   <Price value={calcQuoteTotal(linkedQuote).grandTotal} currency={linkedQuote.currency} className="text-sm text-brand-blue" />
                 </div>
+                {linkedQuote.status !== "Rejected" && (
+                  <Button variant="secondary" icon={ClipboardList} onClick={() => materialSlip.print(linkedQuote.id)} disabled={materialSlip.loading} className="mt-2">
+                    {materialSlip.loading ? "Preparing…" : "Material slip"}
+                  </Button>
+                )}
               </div>
             )}
 
